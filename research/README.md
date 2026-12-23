@@ -108,7 +108,7 @@ Per-symbol summary (`results/data_summary.csv`):
     forecast.
   - **Hit rate**, counted only on rows where both the target and the
     forecast are nonzero. Large-tick names have 87–97% zero targets at the 1 s
-    horizons (`frac_target_zero`), which makes their hit rates look
+    horizon (`frac_target_zero`), which makes their hit rates look
     flattering.
   - **Spearman IC.**
 - **Confidence intervals** come from a **circular block bootstrap** (500
