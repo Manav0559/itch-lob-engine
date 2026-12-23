@@ -129,6 +129,14 @@ one message in flight the ring is empty on every pop, so the consumer has to
 refresh its cache every time anyway. Caching helps throughput under load,
 not the latency of an idle queue.
 
+How much it helps depends on the hardware. On CI's Linux x86 runner (4
+shared vCPUs, hard-pinned, `--quick` sizes; visible in the job log but not
+committed, so not quoted as a result here) the gain from caching was far
+smaller than on the M2. A likely reason is that the vCPUs share more of the
+cache hierarchy, which makes each cross-core transfer cheaper. Treat the
+3.3× as a measurement of this M2, not a general constant. The ring-vs-mutex
+gap was large on both machines.
+
 ### False sharing and the layout
 
 Fields are grouped by **which thread writes them**, and each group gets its
@@ -405,8 +413,11 @@ range in brackets.
    (it says 64), and GCC warns about it in headers as an ABI hazard.
 5. **What do cached indices buy?** The producer reads the consumer's line
    only when it believes the ring is full, and vice versa, so there's far
-   less cross-core traffic. Measured: 83 vs 26 M msgs/s. It doesn't help
-   ping-pong latency, because an empty ring forces a refresh on every pop.
+   less cross-core traffic. Measured on the M2: 83 vs 26 M msgs/s. On a
+   shared-vCPU Linux CI runner the gain was much smaller, so the benefit
+   depends on how expensive cross-core transfers are on the hardware. It
+   doesn't help ping-pong latency, because an empty ring forces a refresh
+   on every pop.
 6. **How do you tell full from empty?** Free-running 64-bit counters:
    `tail - head` is 0 when empty and Capacity when full, so no slot is
    wasted. Masking needs Capacity to be a power of two.
