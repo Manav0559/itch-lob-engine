@@ -108,6 +108,7 @@ add_executable(unit_tests
   tests/test_thread_affinity.cpp
   tests/test_book_snapshot.cpp
   tests/test_query_server.cpp
+  tests/test_spsc_ring.cpp
 )
 target_link_libraries(unit_tests PRIVATE itch exec ZLIB::ZLIB Threads::Threads
                                           Catch2::Catch2WithMain)
