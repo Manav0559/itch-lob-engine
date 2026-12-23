@@ -79,6 +79,24 @@ public:
     std::size_t bid_levels() const { return bids_.size(); }
     std::size_t ask_levels() const { return asks_.size(); }
 
+    // Read-only depth walk, best level first: calls fn(price, level) for at
+    // most max_levels occupied levels on one side. Off the replay hot path --
+    // used by research/ofi_export.cpp to snapshot the top-K book after each
+    // event. O(max_levels): the std::map ladders are already sorted best-first.
+    template <typename Fn>
+    void for_each_level(itch::Side side, std::size_t max_levels, Fn&& fn) const {
+        std::size_t n = 0;
+        auto walk = [&](const auto& ladder) {
+            for (auto it = ladder.begin(); it != ladder.end() && n < max_levels; ++it, ++n)
+                fn(it->first, it->second);
+        };
+        if (side == itch::Side::Buy) {
+            walk(bids_);
+        } else {
+            walk(asks_);
+        }
+    }
+
 private:
     struct Order {
         std::uint32_t shares;

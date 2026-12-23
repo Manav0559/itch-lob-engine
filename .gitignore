@@ -14,3 +14,11 @@ __pycache__/
 # the only file under coverage/ that's meant to be committed.
 coverage/lcov.info
 coverage/lcov.filtered.info
+
+# research/: raw ITCH day files and exported per-symbol binaries are large
+# and regenerable (research/fetch_data.sh + make -C research); only the
+# checksum manifest under research/data/ is committed.
+research/data/*
+!research/data/SHA256SUMS
+research/.venv/
+.pytest_cache/

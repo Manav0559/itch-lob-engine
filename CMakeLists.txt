@@ -126,3 +126,12 @@ add_test(NAME replay_selftest COMMAND replay --selftest)
 # instead of running until Ctrl-C, the way plain `replay_query --selftest`
 # (a manual/demo invocation, not this test) does by default.
 add_test(NAME replay_query_selftest COMMAND replay_query --selftest --serve-seconds 1)
+
+# OFI research exporter (research/README.md): replays a day file and writes
+# per-symbol top-5 book snapshots for the Python analysis in research/ofi/.
+# Off the hot path; --selftest needs no data file and runs under ctest.
+add_executable(ofi_export research/cpp/ofi_export_main.cpp)
+target_include_directories(ofi_export PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/research/cpp)
+target_link_libraries(ofi_export PRIVATE itch ZLIB::ZLIB)
+target_compile_options(ofi_export PRIVATE ${PROJECT_WARNINGS})
+add_test(NAME ofi_export_selftest COMMAND ofi_export --selftest)

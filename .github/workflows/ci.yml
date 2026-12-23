@@ -342,13 +342,20 @@ jobs:
       #     (seen as "unable to open .../catch2-build/src/src/catch2/..." --
       #     that doubled src/src is the symptom, not a file that's actually
       #     missing from the build).
+      # inconsistent: geninfo (gcc 15) flags libstdc++'s alloc_traits.h with
+      #   "unexecuted block on non-branch line with non-zero hit count" once
+      #   the research/ofi_export selftest also instantiates it -- a known
+      #   gcov block-attribution quirk in a system header that '/usr/*'
+      #   removes from the report anyway, not a coverage-data problem in our
+      #   code. research/ is excluded from the badge: it's an analysis tool
+      #   with its own (pytest) suite, not part of the engine under test.
       - name: Capture coverage with lcov
         run: |
           lcov --capture --directory build-coverage \
             --output-file coverage/lcov.info --rc branch_coverage=1 \
-            --ignore-errors mismatch,source
+            --ignore-errors mismatch,source,inconsistent
           lcov --remove coverage/lcov.info \
-            '/usr/*' '*/_deps/*' '*/tests/*' \
+            '/usr/*' '*/_deps/*' '*/tests/*' '*/research/*' \
             --output-file coverage/lcov.filtered.info \
             --rc branch_coverage=1
           lcov --list coverage/lcov.filtered.info --rc branch_coverage=1
@@ -474,3 +481,21 @@ jobs:
           git rebase --abort 2>/dev/null || true
           echo "failed to push fuzz/differential_history.csv after 3 attempts"
           exit 1
+
+  # research/ (OFI study): feature-code and lookahead-guard tests on tiny
+  # synthetic books. Needs no market data -- the multi-GB NASDAQ day file is
+  # only needed for `make -C research`, never in CI. Python deps come from
+  # research/uv.lock (pinned), Python itself from research/.python-version.
+  research-tests:
+    name: research tests (python)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: research
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Run research tests
+        run: uv run --frozen pytest -q
