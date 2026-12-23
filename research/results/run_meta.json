@@ -1,0 +1,11 @@
+{
+  "source_file": "12302019.NASDAQ_ITCH50.gz",
+  "frames_in_day_file": 268744780,
+  "config_sha256": "95934a22663ecc0231bfb9eebbf7cfa550aa2219fde9d723c15037f922efb62e",
+  "n_predictive_configurations": 324,
+  "n_contemporaneous_configurations": 36,
+  "python": "3.12.13",
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "runtime_s": 38.2
+}
