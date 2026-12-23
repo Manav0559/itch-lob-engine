@@ -73,13 +73,12 @@ def main(export_dir: str, results_dir: str, config_path: str) -> None:
     alpha = cfg["ridge_alpha"]
     winsor = tuple(cfg["winsor_quantiles"])
     bs = cfg["bootstrap"]
-    rng = np.random.default_rng(bs["seed"])
     strat = cfg["strategy"]
 
     pred_rows, contemp_rows, strat_rows, impact_rows, data_rows = [], [], [], [], []
     contemp_plot = {}
 
-    for sym in cfg["symbols"]:
+    for si, sym in enumerate(cfg["symbols"]):
         rec = load_symbol(export_dir, sym)
         rec = np.asarray(rec[(rec["ts"] >= start - 600 * NS) & (rec["ts"] <= end + 600 * NS)])
         sess = rec[(rec["ts"] >= start) & (rec["ts"] <= end)]
@@ -96,7 +95,7 @@ def main(export_dir: str, results_dir: str, config_path: str) -> None:
             "pct_rows_locked_crossed_or_onesided": float(np.mean(~np.isfinite(mid_s))),
         })
 
-        for sname, spec in cfg["samplings"].items():
+        for gi, (sname, spec) in enumerate(cfg["samplings"].items()):
             grid, step_s = grid_for(spec, rec, start, end)
             window = max(1, cfg["depth_norm_window_s"] // step_s) if step_s else 30
             F = ft.build_features(rec, grid, window)
@@ -131,7 +130,7 @@ def main(export_dir: str, results_dir: str, config_path: str) -> None:
             # --- predictive grid (the hypotheses we count)
             for h in spec["horizons"]:
                 y = ft.forward_return_bps(mid, h)
-                for model in cfg["models"]:
+                for mi, model in enumerate(cfg["models"]):
                     want_thr = (sname == strat["sampling"] and model == strat["model"] and h in strat["horizons"])
                     yhat, thr, b0 = oos_forecasts(
                         F, MODEL_COLS[model], y, folds, h, alpha, winsor,
@@ -144,6 +143,9 @@ def main(export_dir: str, results_dir: str, config_path: str) -> None:
                     # the same fitted slope without the training-window intercept.
                     # Ranks are unchanged, so IC and the tested p-values are identical.
                     ff0 = ff - b0[m]
+                    # One independent, seeded stream per configuration: adding or
+                    # removing an output elsewhere never shifts these CIs.
+                    rng = np.random.default_rng([bs["seed"], si, gi, h, mi])
                     dist = ev.bootstrap_metrics(yy, ff, block, bs["replicates"], rng, yhat_alt=ff0)
                     row = {
                         "symbol": sym, "sampling": sname, "horizon_steps": h, "model": model,
@@ -160,16 +162,17 @@ def main(export_dir: str, results_dir: str, config_path: str) -> None:
                     pred_rows.append(row)
 
                     if want_thr:
-                        for label, use_thr in (("every_slot", np.zeros_like(thr)), ("top_decile", thr)):
+                        for li, (label, use_thr) in enumerate((("every_slot", np.zeros_like(thr)), ("top_decile", thr))):
                             use_thr = np.where(np.isfinite(yhat), use_thr, np.nan)
                             tr = simulate(yhat, use_thr, h, mid, F["bid1"], F["ask1"],
                                           strat["access_fee_usd_per_share"],
                                           strat["sec_section31_usd_per_million_sold"])
                             srow = {"symbol": sym, "horizon_steps": h, "entry": label, "n_trades": len(tr["gross_bps"])}
-                            for k in ("gross_bps", "net_bps", "half_spread_bps"):
+                            for ki, k in enumerate(("gross_bps", "net_ex_fees_bps", "net_bps", "half_spread_bps")):
                                 v = tr[k]
                                 srow[f"mean_{k}"] = float(v.mean()) if len(v) else float("nan")
                                 if k != "half_spread_bps" and len(v) > 20:
+                                    rng = np.random.default_rng([bs["seed"], si, h, li, ki, 1])
                                     reps = [v[ev.block_indices(len(v), 10, rng)].mean() for _ in range(bs["replicates"])]
                                     srow[f"{k}_lo"], srow[f"{k}_hi"] = (float(x) for x in np.percentile(reps, [2.5, 97.5]))
                             strat_rows.append(srow)
@@ -183,6 +186,11 @@ def main(export_dir: str, results_dir: str, config_path: str) -> None:
     strat_df = pd.DataFrame(strat_rows)
     impact = pd.DataFrame(impact_rows)
     data_df = pd.DataFrame(data_rows)
+    manifest = load_manifest(export_dir)
+    mrows = {r["symbol"]: r for r in manifest["symbols"]}
+    for k in ("messages", "rows", "unknown_refs"):
+        data_df[f"export_{k}"] = [mrows[s_][k] for s_ in data_df["symbol"]]
+    (out / "export_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
     pred.to_csv(out / "predictive.csv", index=False, float_format="%.6g")
     contemp.to_csv(out / "contemporaneous.csv", index=False, float_format="%.6g")
@@ -194,10 +202,10 @@ def main(export_dir: str, results_dir: str, config_path: str) -> None:
     write_summary(out, cfg, pred, contemp, strat_df, impact_fit, data_df)
     make_figures(out, cfg, pred, contemp_plot, strat_df, impact)
 
-    manifest = load_manifest(export_dir)
     meta = {
         "source_file": manifest["source"],
         "frames_in_day_file": manifest["frames"],
+        "export_elapsed_s": manifest.get("elapsed_s"),
         "config_sha256": hashlib.sha256(Path(config_path).read_bytes()).hexdigest(),
         "n_predictive_configurations": int(len(pred)),
         "n_contemporaneous_configurations": int(len(contemp)),
@@ -253,6 +261,14 @@ def write_summary(out, cfg, pred, contemp, strat_df, imp, data_df):
              f"after Bonferroni: {int((pred['p_bonferroni'] < cfg['alpha']).sum())} / {n}. "
              f"Positive OOS R^2 point estimates: {int((pred['r2_oos'] > 0).sum())} / {n}; "
              f"positive with CI excluding 0: {int((pred['r2_lo'] > 0).sum())} / {n}.\n")
+    by_model = pred.groupby("model")["sig_holm_5pct"].agg(["sum", "count"]).rename(
+        columns={"sum": "holm_survivors", "count": "tested"})
+    L.append("Holm survivors by model:\n")
+    L.append(by_model.to_markdown() + "\n")
+    by_h = pred.groupby(["sampling", "horizon_steps"])["sig_holm_5pct"].agg(["sum", "count"]).rename(
+        columns={"sum": "holm_survivors", "count": "tested"})
+    L.append("Holm survivors by sampling x horizon:\n")
+    L.append(by_h.to_markdown() + "\n")
     L.append("### Headline model (OFI1_norm+QI), every symbol x sampling x horizon\n")
     h = pred[pred["model"] == "OFI1_norm+QI"].copy()
     h["R2_oos % [95% CI]"] = [fmt_ci(a * 100, b * 100, c * 100, 2) for a, b, c in zip(h.r2_oos, h.r2_lo, h.r2_hi)]
@@ -278,9 +294,15 @@ def write_summary(out, cfg, pred, contemp, strat_df, imp, data_df):
     L.append("## Naive strategy after costs (clock_1s, OFI1_norm+QI, taker both legs, zero latency)\n")
     s = strat_df.copy()
     s["gross bps/trade [95% CI]"] = [fmt_ci(a, b, c, 2) for a, b, c in zip(s.mean_gross_bps, s.gross_bps_lo, s.gross_bps_hi)]
+    s["spread-only net [95% CI]"] = [fmt_ci(a, b, c, 2) for a, b, c in
+                                     zip(s.mean_net_ex_fees_bps, s.net_ex_fees_bps_lo, s.net_ex_fees_bps_hi)]
     s["net bps/trade [95% CI]"] = [fmt_ci(a, b, c, 2) for a, b, c in zip(s.mean_net_bps, s.net_bps_lo, s.net_bps_hi)]
+    L.append(f"Configurations with net CI entirely below 0: {int((s.net_bps_hi < 0).sum())} / {len(s)}; "
+             f"spread-only (no fees) CI entirely below 0: {int((s.net_ex_fees_bps_hi < 0).sum())} / {len(s)}; "
+             f"max mean gross: {s.mean_gross_bps.max():.2f} bp; max mean spread-only net: "
+             f"{s.mean_net_ex_fees_bps.max():.2f} bp.\n")
     L.append(s[["symbol", "horizon_steps", "entry", "n_trades", "gross bps/trade [95% CI]",
-                "net bps/trade [95% CI]", "mean_half_spread_bps"]].to_markdown(index=False, floatfmt=".2f") + "\n")
+                "spread-only net [95% CI]", "net bps/trade [95% CI]", "mean_half_spread_bps"]].to_markdown(index=False, floatfmt=".2f") + "\n")
     L.append("## Price impact vs depth (10s buckets, ~32-min windows)\n")
     L.append(f"Within-symbol slope of log(beta) on log(mean L1 depth): **{imp['within_slope']:.2f} "
              f"(SE {imp['within_se']:.2f}, {imp['n_windows']} windows)**; cross-sectional slope across "

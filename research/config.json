@@ -1,5 +1,5 @@
 {
-  "_comment": "Pre-registered before any result was computed. Changing anything here changes the multiple-testing count; every configuration in the grid below is evaluated and reported. Fee sources: see README.md#cost-model.",
+  "_comment": "Pre-registered before any result was computed. Changing anything here changes the multiple-testing count; every configuration in the grid below is evaluated and reported. Fee sources: see README.md section 4 (Method, cost model).",
   "day": "12302019",
   "symbols": ["AAPL", "MSFT", "AMZN", "INTC", "CSCO", "AMD"],
   "session_start": "09:35:00",

@@ -63,9 +63,9 @@ int run(const std::string& in, const std::string& out_dir, const std::vector<std
     const std::string mpath = out_dir + "/manifest.json";
     std::FILE* m = std::fopen(mpath.c_str(), "w");
     if (m == nullptr) throw std::runtime_error("cannot open " + mpath);
-    std::fprintf(m, "{\n  \"source\": \"%s\",\n  \"frames\": %zu,\n  \"levels\": %zu,\n"
-                    "  \"record_bytes\": %zu,\n  \"symbols\": [\n",
-                 in.substr(in.find_last_of('/') + 1).c_str(), frames, research::kLevels,
+    std::fprintf(m, "{\n  \"source\": \"%s\",\n  \"frames\": %zu,\n  \"elapsed_s\": %.1f,\n"
+                    "  \"levels\": %zu,\n  \"record_bytes\": %zu,\n  \"symbols\": [\n",
+                 in.substr(in.find_last_of('/') + 1).c_str(), frames, secs, research::kLevels,
                  sizeof(TopKRecord));
     for (std::size_t i = 0; i < syms.size(); ++i) {
         std::fprintf(m,

@@ -1,0 +1,45 @@
+{
+  "source": "12302019.NASDAQ_ITCH50.gz",
+  "frames": 268744780,
+  "elapsed_s": 15.4,
+  "levels": 5,
+  "record_bytes": 96,
+  "symbols": [
+    {
+      "symbol": "AAPL",
+      "messages": 1512179,
+      "rows": 892594,
+      "unknown_refs": 0
+    },
+    {
+      "symbol": "MSFT",
+      "messages": 1215912,
+      "rows": 907291,
+      "unknown_refs": 0
+    },
+    {
+      "symbol": "AMZN",
+      "messages": 524554,
+      "rows": 122810,
+      "unknown_refs": 0
+    },
+    {
+      "symbol": "INTC",
+      "messages": 749489,
+      "rows": 580742,
+      "unknown_refs": 0
+    },
+    {
+      "symbol": "CSCO",
+      "messages": 548014,
+      "rows": 421244,
+      "unknown_refs": 0
+    },
+    {
+      "symbol": "AMD",
+      "messages": 1506800,
+      "rows": 878783,
+      "unknown_refs": 0
+    }
+  ]
+}

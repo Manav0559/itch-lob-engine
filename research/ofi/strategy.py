@@ -9,7 +9,9 @@ Gross P&L marks both legs at the mid. Net P&L crosses the spread on both legs
 at the quotes observed at the decision times (buy at the ask, sell at the
 bid) and pays a per-share access fee on both legs plus SEC Section 31 on the
 sell leg. Zero latency and full fills at the touch are assumed, which makes
-the net numbers an *upper bound* on what a real taker would earn.
+the spread-only number (net_ex_fees_bps) an upper bound on what a real taker
+would earn; the fee is charged at the Reg NMS access-fee cap, which is
+conservative, so net_bps is reported alongside it rather than instead of it.
 """
 from __future__ import annotations
 
@@ -27,7 +29,7 @@ def simulate(
     sec_per_million: float,
 ) -> dict[str, np.ndarray]:
     n = len(yhat)
-    gross, net, half_spread, side = [], [], [], []
+    gross, net, net_ex_fees, half_spread, side = [], [], [], [], []
     i = 0
     while i + h < n:
         f, th = yhat[i], thr[i]
@@ -53,12 +55,14 @@ def simulate(
         fees = (2 * fee_per_share + sell_notional * sec_per_million * 1e-6) / m0 * 1e4
         gross.append(g)
         net.append(px / m0 * 1e4 - fees)
+        net_ex_fees.append(px / m0 * 1e4)
         half_spread.append((ask[i] - bid[i]) / 2 / m0 * 1e4)
         side.append(s)
         i += h
     return {
         "gross_bps": np.asarray(gross),
         "net_bps": np.asarray(net),
+        "net_ex_fees_bps": np.asarray(net_ex_fees),
         "half_spread_bps": np.asarray(half_spread),
         "side": np.asarray(side),
     }

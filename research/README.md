@@ -38,7 +38,7 @@ in queue size at the best quotes. Two claims are tested:
 | Integrity | `data/SHA256SUMS` (committed); `fetch_data.sh` downloads and verifies it. Raw data is gitignored |
 | Universe | **AAPL, MSFT, AMZN, INTC, CSCO, AMD**, fixed in `config.json` before any result was computed. Three are large-tick names (INTC/CSCO/AMD: one-tick spread ~90% of the time) and three are not (AAPL/AMZN, plus MSFT in between) |
 | Session | 09:35–15:55 ET. The first and last 5 minutes are trimmed to stay clear of the auctions |
-| Books | Rebuilt with `book::OrderBook` from every A/F/E/C/X/D/U message. 0 unknown order refs for all six symbols (`data/export_*/manifest.json`) |
+| Books | Rebuilt with `book::OrderBook` from every A/F/E/C/X/D/U message. 0 unknown order refs for all six symbols (`results/data_summary.csv`, `results/export_manifest.json`) |
 
 Per-symbol summary (`results/data_summary.csv`):
 
@@ -52,14 +52,17 @@ Per-symbol summary (`results/data_summary.csv`):
 | AMD | $45.3 | 1.23 bp | 90% | 1588 sh |
 
 **Pipeline.**
-1. `ofi_export` (C++, `cpp/`) streams the gzip day file in about 16 s with
-   about 21 MB RSS. It builds books only for the six symbols.
+1. `ofi_export` (C++, `cpp/`) streams the gzip day file and builds books
+   only for the six symbols. On an M2 it took about 15 s
+   (`export_elapsed_s` in `results/run_meta.json`) with about 21 MB peak RSS.
+   The RSS figure is a one-off `/usr/bin/time -l` measurement, not a
+   committed output.
 2. After each event it writes a 96-byte top-5 snapshot, but only when the
    top 5 levels actually changed. An unchanged event contributes exactly zero
    OFI at levels 1–5, so nothing is lost.
-3. The Python side (`ofi/`) memory-maps those files, about 0.5M–0.9M rows per
-   symbol. Peak RSS for the whole analysis is about 0.6 GB, which is safe on
-   an 8 GB laptop.
+3. The Python side (`ofi/`) memory-maps those files, about 0.1M–0.9M rows per
+   symbol. Peak RSS for the whole analysis was about 0.6 GB (also a one-off
+   `/usr/bin/time -l` measurement), which is safe on an 8 GB laptop.
 
 ## 3. Features and targets (`ofi/features.py`)
 
@@ -104,7 +107,7 @@ Per-symbol summary (`results/data_summary.csv`):
     benchmark for returns, because any estimated mean would itself be a
     forecast.
   - **Hit rate**, counted only on rows where both the target and the
-    forecast are nonzero. Large-tick names have 67–97% zero targets at short
+    forecast are nonzero. Large-tick names have 87–97% zero targets at the 1 s
     horizons (`frac_target_zero`), which makes their hit rates look
     flattering.
   - **Spearman IC.**
@@ -129,8 +132,11 @@ Per-symbol summary (`results/data_summary.csv`):
     610(c) access-fee cap of $0.0030/share** on each leg and the
     **SEC Section 31 fee of $20.70 per $1M sold**. That Section 31 rate was
     in force until 2020-02-18; see SEC Release 34-87918.
-  - *Bias.* Zero latency and guaranteed fills at the touch make net P&L an
-    **upper bound** for a taker.
+  - *Spread only.* The same P&L with no fees is also reported. It is an
+    **upper bound** for a taker: zero latency, guaranteed fills at the touch,
+    and no fees at all.
+  - *Fee level.* Charging the fee cap is conservative, which is why the
+    fee-free number is shown alongside it.
 
 ## 5. Results
 
@@ -170,17 +176,18 @@ Headline model OFI1_norm+QI, out of sample:
 
 | | 1 s grid, h = 1 s | 1 s grid, h = 10 s | 1 s grid, h = 60 s | event, h = 100 ev |
 |---|---|---|---|---|
-| AAPL | IC 0.14 [0.12, 0.15], R² 1.0% | −0.02 [−0.06, 0.01] | −0.08 [−0.17, 0.02] | 0.12 [0.09, 0.14], R² 1.0% |
-| MSFT | 0.25 [0.24, 0.27], R² 5.5% | 0.14 [0.10, 0.16] | −0.03 [−0.12, 0.05] | 0.24 [0.22, 0.26], R² 5.7% |
-| AMZN | 0.06 [0.05, 0.08], R² −1.2% | 0.08 [0.05, 0.11] | −0.01 [−0.08, 0.06] | 0.12 [0.05, 0.18], R² −5.4% |
-| INTC | 0.21 [0.20, 0.23] | 0.26 [0.23, 0.29], R² 6.2% | 0.15 [0.10, 0.20] | 0.43 [0.40, 0.45], R² 19.5% |
-| CSCO | 0.18 [0.17, 0.19] | 0.26 [0.23, 0.30], R² 5.2% | 0.09 [0.00, 0.18] | 0.45 [0.42, 0.48], R² 21.2% |
-| AMD | 0.25 [0.24, 0.26], R² 4.2% | 0.21 [0.18, 0.24], R² 2.8% | 0.02 [−0.05, 0.10] | 0.39 [0.37, 0.41], R² 15.7% |
+| AAPL | IC 0.14 [0.12, 0.15], R² 1.0% | −0.02 [−0.06, 0.01] | −0.08 [−0.18, 0.02] | 0.11 [0.09, 0.13], R² 1.0% |
+| MSFT | 0.25 [0.24, 0.27], R² 5.5% | 0.13 [0.11, 0.17] | −0.03 [−0.12, 0.06] | 0.24 [0.22, 0.26], R² 5.7% |
+| AMZN | 0.06 [0.04, 0.08], R² −1.2% | 0.08 [0.05, 0.11] | −0.01 [−0.08, 0.05] | 0.12 [0.05, 0.19], R² −5.4% |
+| INTC | 0.21 [0.20, 0.23] | 0.26 [0.23, 0.29], R² 6.2% | 0.15 [0.10, 0.20] | 0.43 [0.40, 0.45], R² 19.4% |
+| CSCO | 0.18 [0.17, 0.19] | 0.26 [0.22, 0.29], R² 5.2% | 0.09 [0.01, 0.18] | 0.45 [0.42, 0.48], R² 21.2% |
+| AMD | 0.25 [0.24, 0.26], R² 4.1% | 0.21 [0.18, 0.24], R² 2.8% | 0.02 [−0.04, 0.09] | 0.39 [0.37, 0.41], R² 15.7% |
 
 ![oos ic](results/fig_oos_ic.png)
 
-- **Multiple testing.** **97 of 324** configurations survive Holm at 5%
-  (96 survive Bonferroni). **72 of those 97 are at the shortest horizon.**
+- **Multiple testing.** **98 of 324** configurations survive Holm at 5%
+  (97 survive Bonferroni). **72 of those 98 are at the shortest horizon.**
+  Both counts are in the survivor tables in `summary.md`.
   - At the long horizons (300 s on the 10 s grid, 50 events), **0** survive.
   - At 60 s, 2 of 36 survive.
   - Several long-horizon ICs are negative, but none is significant after
@@ -189,7 +196,7 @@ Headline model OFI1_norm+QI, out of sample:
   configurations each model gets past Holm:
   - OFI1_norm+QI: 26
   - QI alone: 22
-  - MLOFI5: 17
+  - MLOFI5: 18
   - OFI1: 13
   - OFI1_norm: 12
   - trade imbalance: 7
@@ -211,7 +218,7 @@ Headline model OFI1_norm+QI, out of sample:
   MSFT at 300 s it is −45%. Dropping the intercept, while keeping the same
   slopes and therefore the same ranks, ICs and p-values, gives:
   - 300 s R² between −8.7% and +0.2%;
-  - 92 of 324 configurations with an R² CI above zero.
+  - 90 of 324 configurations with an R² CI above zero.
 
   This variant was added after seeing the first run, so it is labelled
   post-hoc in `summary.md`.
@@ -221,21 +228,26 @@ Headline model OFI1_norm+QI, out of sample:
 Mean bps per trade on the 1 s grid, top-decile signals (full table in
 `results/strategy.csv`):
 
-| | h | trades | gross | net (taker + fees) | half-spread |
-|---|---:|---:|---|---|---:|
-| MSFT | 10 s | 676 | +0.27 [0.19, 0.36] | −1.03 [−1.11, −0.95] | 0.33 |
-| INTC | 60 s | 198 | +1.08 [0.75, 1.41] | −1.80 [−2.12, −1.43] | 0.84 |
-| CSCO | 10 s | 301 | +0.63 [0.53, 0.75] | −2.94 [−3.05, −2.82] | 1.05 |
-| AMD | 10 s | 545 | +0.76 [0.51, 0.97] | −2.99 [−3.23, −2.75] | 1.10 |
-| AMZN | 10 s | 694 | +0.48 [0.36, 0.62] | −2.61 [−2.76, −2.43] | 1.44 |
-| AAPL | 10 s | 712 | +0.15 [0.03, 0.28] | −1.14 [−1.29, −1.02] | 0.44 |
+| | h | trades | gross | spread only (no fees) | net (spread + fees) | half-spread |
+|---|---:|---:|---|---|---|---:|
+| MSFT | 10 s | 676 | +0.27 [0.19, 0.36] | −0.44 [−0.51, −0.35] | −1.03 [−1.11, −0.95] | 0.33 |
+| INTC | 60 s | 198 | +1.08 [0.78, 1.40] | −0.59 [−0.88, −0.30] | −1.80 [−2.15, −1.49] | 0.84 |
+| CSCO | 10 s | 301 | +0.63 [0.52, 0.76] | −1.47 [−1.59, −1.37] | −2.94 [−3.06, −2.82] | 1.05 |
+| AMD | 10 s | 545 | +0.76 [0.51, 1.01] | −1.46 [−1.69, −1.21] | −2.99 [−3.23, −2.77] | 1.10 |
+| AMZN | 10 s | 694 | +0.48 [0.33, 0.62] | −2.37 [−2.53, −2.19] | −2.61 [−2.77, −2.44] | 1.44 |
+| AAPL | 10 s | 712 | +0.15 [0.03, 0.28] | −0.73 [−0.88, −0.60] | −1.14 [−1.29, −1.01] | 0.44 |
 
 The gross edge is statistically real: most gross CIs exclude zero. But even
 the best gross edge, about 1 bp, is smaller than the round-trip taker cost
 for every symbol: two half-spreads plus fees comes to 1.3–3.8 bp.
 **All 36 configurations** (6 symbols × 3 horizons × 2 entry rules) **have a
-net CI entirely below zero**, and the zero-latency assumption flatters every
-one of them.
+net CI entirely below zero.**
+
+The fee is charged at the regulatory *cap*, and many takers pay less, so the
+verdict should not hinge on it. It doesn't. Drop fees entirely and pay only
+the spread: all 36 spread-only CIs are still below zero, and the best
+spread-only mean is −0.44 bp (MSFT, 10 s). The zero-latency, full-fill
+assumption flatters every one of these numbers.
 
 ![costs](results/fig_costs.png)
 
@@ -286,7 +298,9 @@ one of them.
   - The post-hoc no-intercept R² is a diagnostic, not a pre-registered
     result.
 - **Cost model.** It assumes zero latency, full fills at the touch and no
-  market impact for our own trades, all of which bias net P&L *upward*.
+  market impact for our own trades, all of which bias P&L *upward*. Fees at
+  the access-fee cap bias it *downward*, but the spread-only result already
+  settles the verdict.
   There is no maker strategy, because judging one needs queue-position and
   adverse-selection simulation.
 - **Tick-size asymmetry.** Pooling large-tick and small-tick names behind a
@@ -321,8 +335,11 @@ make -C research test       # 18 unit tests incl. hand-computed OFI and lookahea
 | step | time on an M2 / 8 GB |
 |---|---|
 | download | ~25 min (3.5 GB) |
-| export | 16 s |
+| export | ~15 s |
 | analysis | ~40 s |
+
+Download time depends on the connection. The export and analysis times are
+written to `results/run_meta.json`.
 
 A rerun reproduces `results/summary.md` byte for byte: the bootstrap is
 seeded, and Python dependencies are pinned in `uv.lock`.
@@ -367,9 +384,10 @@ seeded, and Python dependencies are pinned in `uv.lock`.
 
 5. **You ran 324 tests. Why trust any of them?**
    Every configuration was counted from the pre-registered grid and Holm
-   applied (FWER 5%). The survivors have p-values far below the 0.05/324
-   threshold, and they cluster where theory says they should: short horizons
-   and large-tick names. A data-mining artefact would scatter at random.
+   applied (FWER 5%). Most survivors have adjusted p-values many orders of
+   magnitude below 0.05, though the weakest are close to it. More tellingly,
+   they cluster where theory says they should: short horizons and large-tick
+   names. A data-mining artefact would scatter at random.
 
 6. **Why R² against zero instead of against the mean?**
    For returns the mean is itself an estimated forecast. Here that
@@ -390,6 +408,7 @@ seeded, and Python dependencies are pinned in `uv.lock`.
 9. **Why does the strategy lose, and what would make it work?**
    - The gross edge is up to about 1 bp; a round trip costs two half-spreads
      plus fees, 1.3–3.8 bp.
+   - Even with fees removed, no configuration breaks even.
    - The signal could be worth money to a maker:
      - skew quotes or cancel ahead of adverse fills;
      - join the side likely to be hit after a move.
@@ -403,8 +422,10 @@ seeded, and Python dependencies are pinned in `uv.lock`.
     - A maker simulation with realistic fills that comes out net positive.
 
     On the current evidence: the predictability is real, statistically
-    robust, economically too small for a taker, and fully decayed within a
-    minute.
+    robust and economically too small for a taker.
+    - It has largely decayed by 60 s: 2 of 36 configurations survive there,
+      e.g. INTC with IC 0.15.
+    - It is gone by 5 minutes: 0 of 36 survive.
 
 ## References
 

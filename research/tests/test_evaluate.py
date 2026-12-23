@@ -55,3 +55,5 @@ def test_strategy_costs_turn_mid_profit_into_loss():
         - (0.006 + bid[[2, 4, 6, 8]] * 20.7e-6) / mid[[0, 2, 4, 6]] * 1e4
     np.testing.assert_allclose(r["net_bps"], expected_net)
     assert (r["net_bps"] < 0).all()
+    np.testing.assert_allclose(r["net_ex_fees_bps"],
+                               (bid[[2, 4, 6, 8]] - ask[[0, 2, 4, 6]]) / mid[[0, 2, 4, 6]] * 1e4)
