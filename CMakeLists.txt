@@ -128,10 +128,18 @@ target_compile_options(unit_tests PRIVATE ${PROJECT_WARNINGS})
 # generator (bench/synthetic_session.hpp) rather than a second copy of it.
 target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bench)
 
+# Replaces global operator new with a counting version to prove SpscRing and
+# ObjectPool never touch the heap after construction — a separate binary so
+# that replacement can't affect anything in unit_tests.
+add_executable(no_heap_tests tests/test_no_heap_hot_path.cpp)
+target_link_libraries(no_heap_tests PRIVATE itch Threads::Threads Catch2::Catch2WithMain)
+target_compile_options(no_heap_tests PRIVATE ${PROJECT_WARNINGS})
+
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(CTest)
 include(Catch)
 catch_discover_tests(unit_tests)
+catch_discover_tests(no_heap_tests)
 
 # The replay binary must always work end-to-end without a data file.
 add_test(NAME replay_selftest COMMAND replay --selftest)
