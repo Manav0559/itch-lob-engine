@@ -34,10 +34,22 @@ struct QueueProducer {
     // Deliberate simple backpressure: if the queue is full, the book-builder
     // thread is behind, so spin-yield and retry rather than drop the
     // message or block on a condvar.
+    //
+    // max_occupancy is SAMPLED, once every kOccupancySampleEvery pushes, not
+    // measured after every push: size() acquire-loads the consumer's head_,
+    // so calling it per message would drag the consumer's cache line over to
+    // this core on every push — exactly the cross-core traffic SpscRing's
+    // cached head index exists to avoid (see concurrency/spsc_ring.hpp). A
+    // sampled maximum is still a fine backpressure indicator; it can only
+    // under-report the true peak, never over-report it.
+    static constexpr std::size_t kOccupancySampleEvery = 256;  // power of two
+
     void push_spin(const Envelope& env) {
         while (!queue.push(env)) std::this_thread::yield();
-        const std::size_t occ = queue.size();
-        if (occ > max_occupancy) max_occupancy = occ;
+        if ((frames & (kOccupancySampleEvery - 1)) == 0) {
+            const std::size_t occ = queue.size();
+            if (occ > max_occupancy) max_occupancy = occ;
+        }
         ++frames;
     }
 

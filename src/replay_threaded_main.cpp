@@ -67,7 +67,8 @@ void report(const BookBuilder<BookType>& h, std::size_t bytes, std::size_t frame
             std::printf("%c=%llu ", static_cast<char>(t),
                         static_cast<unsigned long long>(h.counts[static_cast<std::size_t>(t)]));
     std::printf("\n");
-    std::printf("max queue occ    %zu / %zu (%.1f%% of capacity — backpressure indicator)\n",
+    std::printf("max queue occ    %zu / %zu (%.1f%% of capacity, sampled every 256 pushes"
+                " — backpressure indicator)\n",
                 max_occupancy, kQueueCapacity,
                 100.0 * static_cast<double>(max_occupancy) / static_cast<double>(kQueueCapacity));
     if (pin) {

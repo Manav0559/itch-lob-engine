@@ -32,6 +32,12 @@ check, and the measured results. It ends with interview questions.
   by plain assignment and never needs a destructor.
 - **Backpressure.** When the ring is full the parser spins and yields. It
   never drops a message and never blocks on a condition variable.
+- **Occupancy is sampled.** `QueueProducer` reads `size()` once every 256
+  pushes, not after every push. `size()` does an acquire load of the
+  consumer's `head_`, so calling it on every message would pull the
+  consumer's cache line across cores each time and cancel out the
+  cached-index optimization below. The reported "max occupancy" is
+  therefore a sampled maximum, good enough as a backpressure indicator.
 - **Shutdown.** The parser sets `producer_done` with a release store *after*
   its last push. The book thread only checks the flag after a pop comes up
   empty. Once it sees `true` (acquire), every push that happened before the
@@ -81,9 +87,19 @@ reading slot *n*" (consumer → producer).
 seq_cst operations on *both* counters. It matters only when some thread
 reasons about two different atomics written by two different threads (Dekker
 or Peterson style). No thread here does: each side reads one foreign counter
-and writes its own. A seq_cst store costs a full barrier (on x86 the `MOV`
-becomes `XCHG`; on ARM it needs `stlr` plus ordering against later loads) on
-every push and pop, and buys nothing here.
+and writes its own. So acquire/release is the weakest ordering that is still
+correct, and it is cheaper where it matters. Checked with `c++ -O2 -S`
+(Apple clang 17):
+
+| | release store | seq_cst store | acquire load | seq_cst load |
+|---|---|---|---|---|
+| x86-64 | `mov` | `xchg` (implicit full barrier) | `mov` | `mov` |
+| AArch64 (M2) | `stlr` | `stlr` | `ldapr` | `ldar` |
+
+On x86 the difference is the store: `xchg` on every push and pop. On ARMv8.3+
+the stores are the same instruction, and the difference is that an acquire
+load may use `ldapr`. Unlike `ldar`, `ldapr` doesn't have to wait for an
+earlier `stlr` to another address to complete.
 
 **Why not `relaxed` everywhere?** Then the slot write and the counter store
 could become visible to the other core in either order. The consumer could
@@ -373,7 +389,9 @@ range in brackets.
    reads the other's. Acquire/release gives exactly the "slot write
    happens-before slot read" (and "read before overwrite") edges needed.
    seq_cst only adds a global order between the two counters that no thread
-   relies on, and it costs a full fence per operation.
+   relies on. It also costs more: on x86 a seq_cst store is `xchg` (a full
+   barrier) instead of a plain `mov`; on ARM the stores are both `stlr`, but
+   seq_cst loads must be `ldar` rather than the cheaper `ldapr`.
 2. **Why can each side load its own index with relaxed?** It's the only
    writer of that variable. A thread always sees its own latest write
    (sequenced-before), so there's nothing to synchronize with.

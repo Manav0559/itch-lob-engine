@@ -110,7 +110,7 @@ repo.
       (`include/pipeline/spsc_queue.hpp`), instead of one thread doing both —
       produces identical book state to `replay` (now checked against both
       `OrderBook` and `LadderBook` — `tests/test_replay_threaded.cpp`), and
-      reports max queue occupancy as a backpressure indicator.
+      reports (sampled) max queue occupancy as a backpressure indicator.
       **Original finding** (measured against `OrderBook`, before `LadderBook`
       became the default): throughput within noise of single-threaded
       (0.75–1.03x across runs) and a real latency regression under load — see

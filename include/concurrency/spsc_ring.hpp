@@ -42,9 +42,13 @@ namespace concurrency {
 //    is allowed to overwrite it. Each thread loads its OWN counter with
 //    relaxed: it is the only writer, so it can never see a stale value of
 //    it. seq_cst would add a single total order across both counters, which
-//    nobody here needs (there is no third thread that could observe the two
-//    counters in different orders) and which costs a full fence (x86: the
-//    store becomes XCHG/MFENCE; ARM: stlr+dmb style sequences) per op.
+//    nobody here needs (no thread reasons about the order of two counters
+//    written by two different threads). Acquire/release is the weakest
+//    ordering that is still correct, and it is cheaper where it matters:
+//    on x86-64 a release store is a plain MOV while a seq_cst store becomes
+//    XCHG (a full barrier); on AArch64 both stores are STLR, but an acquire
+//    load may use LDAPR where a seq_cst load must use LDAR (checked with
+//    `c++ -O2 -S` on Apple clang 17 for both targets).
 //
 // 4. Cached opposite index. The expensive part of an SPSC queue is not the
 //    atomics themselves, it is the cache line holding the OTHER thread's
