@@ -1,4 +1,3 @@
-#include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -70,23 +69,35 @@ void run_differential(const std::vector<std::uint8_t>& buf,
     check_identical(single, stats.builder);
 }
 
-}  // namespace
-
-TEMPLATE_TEST_CASE("pipelined book ends identical to single-threaded book (generated session)",
-                   "[concurrency][pipeline]", book::LadderBook, book::OrderBook) {
+// Plain TEST_CASEs over a function template rather than TEMPLATE_TEST_CASE:
+// gcov attributes TEMPLATE_TEST_CASE's per-type registration functions to
+// inconsistent source lines, which makes CI's lcov capture (coverage job)
+// fail with an "inconsistent end line" error.
+template <typename BookType>
+void check_pipeline_matches_single_threaded() {
     const std::vector<std::uint8_t> buf = bench::generate_synthetic_session(kMessages);
 
-    pipeline::BookBuilder<TestType> single;
+    pipeline::BookBuilder<BookType> single;
     const std::size_t frames = itch::parse_stream(buf.data(), buf.size(), single);
     REQUIRE(frames == kMessages);
-    // Sanity: the session really exercises the book (orders rest, levels
-    // exist) and every non-add references a live order.
+    // Sanity: the session really exercises the book and every non-add
+    // references a live order.
     REQUIRE(single.unknown_refs == 0);
     REQUIRE(single.counts[static_cast<unsigned char>('U')] > 0);
 
-    SECTION("ring capacity 4 (constant backpressure)") { run_differential<4>(buf, single, frames); }
-    SECTION("ring capacity 64") { run_differential<64>(buf, single, frames); }
-    SECTION("ring capacity 4096 (production-like, rarely full)") {
-        run_differential<4096>(buf, single, frames);
-    }
+    run_differential<4>(buf, single, frames);     // constant backpressure
+    run_differential<64>(buf, single, frames);
+    run_differential<4096>(buf, single, frames);  // production-like, rarely full
+}
+
+}  // namespace
+
+TEST_CASE("pipelined LadderBook ends identical to single-threaded (generated session)",
+          "[concurrency][pipeline]") {
+    check_pipeline_matches_single_threaded<book::LadderBook>();
+}
+
+TEST_CASE("pipelined OrderBook ends identical to single-threaded (generated session)",
+          "[concurrency][pipeline]") {
+    check_pipeline_matches_single_threaded<book::OrderBook>();
 }
