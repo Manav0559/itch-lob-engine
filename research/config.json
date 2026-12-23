@@ -1,0 +1,27 @@
+{
+  "_comment": "Pre-registered before any result was computed. Changing anything here changes the multiple-testing count; every configuration in the grid below is evaluated and reported. Fee sources: see README.md#cost-model.",
+  "day": "12302019",
+  "symbols": ["AAPL", "MSFT", "AMZN", "INTC", "CSCO", "AMD"],
+  "session_start": "09:35:00",
+  "session_end": "15:55:00",
+  "samplings": {
+    "clock_1s":   {"kind": "clock", "step_s": 1,  "horizons": [1, 10, 60]},
+    "clock_10s":  {"kind": "clock", "step_s": 10, "horizons": [1, 6, 30]},
+    "event_100":  {"kind": "event", "step_events": 100, "horizons": [1, 10, 50]}
+  },
+  "models": ["OFI1", "OFI1_norm", "MLOFI5", "QI", "TI_norm", "OFI1_norm+QI"],
+  "depth_norm_window_s": 300,
+  "walk_forward": {"folds": 6, "embargo": "purge train samples i with i >= first_test - 2h (label span h plus an embargo of h)"},
+  "ridge_alpha": 10.0,
+  "winsor_quantiles": [0.005, 0.995],
+  "bootstrap": {"replicates": 500, "block_min": 20, "block_per_horizon": 10, "seed": 20191230},
+  "alpha": 0.05,
+  "strategy": {
+    "sampling": "clock_1s",
+    "model": "OFI1_norm+QI",
+    "horizons": [1, 10, 60],
+    "entry_quantile_of_train_abs_forecast": 0.9,
+    "access_fee_usd_per_share": 0.0030,
+    "sec_section31_usd_per_million_sold": 20.70
+  }
+}
