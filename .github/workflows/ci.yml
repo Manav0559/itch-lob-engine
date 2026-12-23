@@ -203,6 +203,17 @@ jobs:
       # even a real pin here is one more noisy data point, not a verdict to
       # gate the build on — printed to the log for a human to read across
       # runs over time, same spirit as the budget check's drift warning.
+      # Smoke run of the concurrency benchmark (small sizes, writes no CSV,
+      # so it can never dirty the tree the history-commit step above
+      # depends on). Informational: proves the benchmark builds and its
+      # self-checks (checksums, sequence numbers) pass on both OSes, and
+      # prints a hard-pinned Linux data point to the log. Not a gate —
+      # shared CI vCPUs make absolute numbers meaningless.
+      - name: Concurrency benchmark smoke run (informational)
+        run: |
+          cmake --build build --parallel --target bench_concurrency
+          ./build/bench_concurrency --quick
+
       - name: Build bench_threaded
         if: matrix.os == 'ubuntu-latest'
         run: cmake --build build --parallel --target bench_threaded
@@ -275,6 +286,15 @@ jobs:
       - name: Run [concurrency]-tagged tests under TSan
         if: matrix.sanitizer == 'thread'
         run: ./build-san/unit_tests "[concurrency]"
+
+      # A green TSan run only means something if TSan would go red on a real
+      # bug. This weakens each of SpscRing's acquire/release operations to
+      # relaxed, one at a time, and requires TSan to report a data race for
+      # every such mutant (and none for the real header) — see the script's
+      # header comment and docs/concurrency.md.
+      - name: TSan mutation check (each weakened memory ordering must be caught)
+        if: matrix.sanitizer == 'thread'
+        run: CXX=clang++ tests/tsan_mutation_check.sh
 
   coverage:
     name: coverage (gcc + lcov)
