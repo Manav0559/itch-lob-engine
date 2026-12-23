@@ -90,6 +90,21 @@ repo.
       `ChildOrder`s against a replayed quote/tape (realized fill price, VWAP,
       fill rate) — see the scope notes in `include/exec/fill_sim.hpp` for what
       this lightweight model does and doesn't model (no resting/partial fills)
+- [x] Concurrency module (`include/concurrency/`, write-up in
+      [docs/concurrency.md](docs/concurrency.md)): `SpscRing`, a lock-free
+      SPSC ring buffer (free-running counters, acquire/release only, cached
+      opposite index, producer/consumer fields on separate 128-byte lines) —
+      now the pipeline's only queue — plus `ObjectPool`, a fixed-capacity
+      intrusive free-list allocator. Checked by a torn-read torture test, a
+      50k-message pipelined-vs-single-threaded differential test, a
+      counting-`operator new` zero-allocation test, TSan in CI, and a TSan
+      mutation check (each weakened memory ordering must be caught).
+      `./build/bench_concurrency` (committed results:
+      [bench/results_concurrency.csv](bench/results_concurrency.csv), Apple
+      M2, macOS pinning is a hint only, see the doc's noise notes): 83.4M
+      msgs/s and 125 ns p50 / 209 ns p99.9 ping-pong round trip for the ring
+      vs 23.0M msgs/s and 8.7 µs / 2.08 ms for `std::mutex` + `std::queue`;
+      1.48 ns vs 34.8 ns per pool free+allocate vs `new`/`delete`.
 - [x] Multi-threaded pipeline (`replay_threaded`): parsing and book-building
       decoupled onto separate threads joined by a lock-free SPSC queue
       (`include/pipeline/spsc_queue.hpp`), instead of one thread doing both —
@@ -227,6 +242,16 @@ repo.
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
+```
+
+Presets for the same configurations CI uses (`release`, `debug`, `tsan`,
+`asan`) are in `CMakePresets.json`, e.g. ThreadSanitizer on the concurrent
+code:
+
+```bash
+cmake --preset tsan && cmake --build --preset tsan
+./build-tsan/unit_tests "[concurrency]"
+tests/tsan_mutation_check.sh   # proves TSan catches each weakened ordering
 ```
 
 Line/branch coverage (what CI's `coverage` job and the badge above measure):
