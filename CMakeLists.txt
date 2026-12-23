@@ -79,6 +79,15 @@ add_executable(bench_threaded bench/bench_threaded_main.cpp)
 target_link_libraries(bench_threaded PRIVATE itch ZLIB::ZLIB Threads::Threads)
 target_compile_options(bench_threaded PRIVATE ${PROJECT_WARNINGS})
 
+# Cross-thread handoff benchmark for include/concurrency/: SpscRing vs the
+# same ring without cached indices vs std::mutex + std::queue (throughput and
+# ping-pong RTT percentiles), plus ObjectPool vs new/delete. Writes
+# bench/results_concurrency.csv; see docs/concurrency.md. Manual-run, not part
+# of ctest (CI runs only its --quick smoke mode, which writes nothing).
+add_executable(bench_concurrency bench/bench_concurrency.cpp)
+target_link_libraries(bench_concurrency PRIVATE itch Threads::Threads)
+target_compile_options(bench_concurrency PRIVATE ${PROJECT_WARNINGS})
+
 include(FetchContent)
 FetchContent_Declare(
   Catch2
@@ -108,15 +117,29 @@ add_executable(unit_tests
   tests/test_thread_affinity.cpp
   tests/test_book_snapshot.cpp
   tests/test_query_server.cpp
+  tests/test_spsc_ring.cpp
+  tests/test_object_pool.cpp
+  tests/test_concurrency_pipeline.cpp
 )
 target_link_libraries(unit_tests PRIVATE itch exec ZLIB::ZLIB Threads::Threads
                                           Catch2::Catch2WithMain)
 target_compile_options(unit_tests PRIVATE ${PROJECT_WARNINGS})
+# test_concurrency_pipeline.cpp reuses the benchmark's synthetic-session
+# generator (bench/synthetic_session.hpp) rather than a second copy of it.
+target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bench)
+
+# Replaces global operator new with a counting version to prove SpscRing and
+# ObjectPool never touch the heap after construction — a separate binary so
+# that replacement can't affect anything in unit_tests.
+add_executable(no_heap_tests tests/test_no_heap_hot_path.cpp)
+target_link_libraries(no_heap_tests PRIVATE itch Threads::Threads Catch2::Catch2WithMain)
+target_compile_options(no_heap_tests PRIVATE ${PROJECT_WARNINGS})
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(CTest)
 include(Catch)
 catch_discover_tests(unit_tests)
+catch_discover_tests(no_heap_tests)
 
 # The replay binary must always work end-to-end without a data file.
 add_test(NAME replay_selftest COMMAND replay --selftest)

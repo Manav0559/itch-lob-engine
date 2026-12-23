@@ -203,6 +203,17 @@ jobs:
       # even a real pin here is one more noisy data point, not a verdict to
       # gate the build on — printed to the log for a human to read across
       # runs over time, same spirit as the budget check's drift warning.
+      # Smoke run of the concurrency benchmark (small sizes, writes no CSV,
+      # so it can never dirty the tree the history-commit step above
+      # depends on). Informational: proves the benchmark builds and its
+      # self-checks (checksums, sequence numbers) pass on both OSes, and
+      # prints a hard-pinned Linux data point to the log. Not a gate —
+      # shared CI vCPUs make absolute numbers meaningless.
+      - name: Concurrency benchmark smoke run (informational)
+        run: |
+          cmake --build build --parallel --target bench_concurrency
+          ./build/bench_concurrency --quick
+
       - name: Build bench_threaded
         if: matrix.os == 'ubuntu-latest'
         run: cmake --build build --parallel --target bench_threaded
@@ -276,6 +287,15 @@ jobs:
         if: matrix.sanitizer == 'thread'
         run: ./build-san/unit_tests "[concurrency]"
 
+      # A green TSan run only means something if TSan would go red on a real
+      # bug. This weakens each of SpscRing's acquire/release operations to
+      # relaxed, one at a time, and requires TSan to report a data race for
+      # every such mutant (and none for the real header) — see the script's
+      # header comment and docs/concurrency.md.
+      - name: TSan mutation check (each weakened memory ordering must be caught)
+        if: matrix.sanitizer == 'thread'
+        run: CXX=clang++ tests/tsan_mutation_check.sh
+
   coverage:
     name: coverage (gcc + lcov)
     runs-on: ubuntu-latest
@@ -342,16 +362,23 @@ jobs:
       #     (seen as "unable to open .../catch2-build/src/src/catch2/..." --
       #     that doubled src/src is the symptom, not a file that's actually
       #     missing from the build).
+      #   inconsistent: added Dec 2026, when ubuntu-latest moved to gcc 15 +
+      #     lcov 2.4 — gcov now reports Catch2's TEMPLATE_TEST_CASE
+      #     instantiations with mismatched function end lines (first seen on
+      #     tests/test_replay_threaded.cpp, a file no change touched), and
+      #     lcov 2.4 treats that as fatal. It only affects test-file function
+      #     records, which the --remove '*/tests/*' step below discards anyway.
       - name: Capture coverage with lcov
         run: |
           lcov --capture --directory build-coverage \
             --output-file coverage/lcov.info --rc branch_coverage=1 \
-            --ignore-errors mismatch,source
+            --ignore-errors mismatch,source,inconsistent
           lcov --remove coverage/lcov.info \
             '/usr/*' '*/_deps/*' '*/tests/*' \
             --output-file coverage/lcov.filtered.info \
-            --rc branch_coverage=1
-          lcov --list coverage/lcov.filtered.info --rc branch_coverage=1
+            --rc branch_coverage=1 --ignore-errors inconsistent
+          lcov --list coverage/lcov.filtered.info --rc branch_coverage=1 \
+            --ignore-errors inconsistent
 
       # Prints a line/branch coverage table straight to the Actions run's
       # job summary (visible without opening the README) and writes

@@ -22,15 +22,17 @@ TEST_CASE("push/pop preserves FIFO order") {
 }
 
 TEST_CASE("push until full returns false without corrupting state") {
-    // Capacity 4 holds 3 live elements: one slot is always kept empty so
-    // push()'s "next == head" full check can never collide with pop()'s
-    // "head == tail" empty check on an all-full buffer.
+    // Free-running counters (see concurrency/spsc_ring.hpp): every one of
+    // the Capacity slots is usable — no slot is sacrificed to tell "full"
+    // apart from "empty", since tail - head distinguishes 0 from Capacity.
     SpscQueue<int, 4> q;
     REQUIRE(q.push(1));
     REQUIRE(q.push(2));
     REQUIRE(q.push(3));
-    CHECK_FALSE(q.push(4));   // full: the 4th slot is the reserved gap
-    CHECK_FALSE(q.push(5));   // still full, repeated calls stay false
+    REQUIRE(q.push(4));
+    CHECK(q.size() == 4);
+    CHECK_FALSE(q.push(5));   // full
+    CHECK_FALSE(q.push(6));   // still full, repeated calls stay false
 
     int v = 0;
     REQUIRE(q.pop(v));
@@ -39,6 +41,8 @@ TEST_CASE("push until full returns false without corrupting state") {
     CHECK(v == 2);
     REQUIRE(q.pop(v));
     CHECK(v == 3);
+    REQUIRE(q.pop(v));
+    CHECK(v == 4);
     CHECK_FALSE(q.pop(v));    // drained; nothing corrupted by the earlier full pushes
 }
 
@@ -54,9 +58,9 @@ TEST_CASE("pop until empty returns false") {
 }
 
 TEST_CASE("push/pop cycling around the wraparound boundary stays correct") {
-    // Capacity 4 wraps every 3 pushes (one slot reserved). Cycle push,pop
-    // repeatedly well past the point where head_/tail_ wrap past the array
-    // bound multiple times, checking FIFO order survives every wrap.
+    // Cycle push,pop repeatedly well past the point where the slot index
+    // (counter & mask) wraps past the array bound many times, checking FIFO
+    // order survives every wrap.
     SpscQueue<int, 4> q;
     int next_push = 0;
     int next_pop = 0;
@@ -97,8 +101,9 @@ TEST_CASE("size() reflects occupancy across pushes and pops") {
 // surface as a torn/stale read rather than passing by accident on a single
 // iteration. This test's PASS is not a proof of correctness under all
 // interleavings — `-fsanitize=thread` is the right tool to actually verify
-// the acquire/release pairing is race-free; that's a manual/CI check, not
-// something wired into this binary.
+// the acquire/release pairing is race-free; CI's sanitize (thread) job runs
+// every [concurrency]-tagged test under it (see also the `tsan` preset in
+// CMakePresets.json).
 TEST_CASE("concurrent producer/consumer preserves strict order under wraparound",
           "[concurrency]") {
     constexpr std::size_t kCapacity = 1024;
