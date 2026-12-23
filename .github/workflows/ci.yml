@@ -474,3 +474,21 @@ jobs:
           git rebase --abort 2>/dev/null || true
           echo "failed to push fuzz/differential_history.csv after 3 attempts"
           exit 1
+
+  # research/ (OFI study): feature-code and lookahead-guard tests on tiny
+  # synthetic books. Needs no market data -- the multi-GB NASDAQ day file is
+  # only needed for `make -C research`, never in CI. Python deps come from
+  # research/uv.lock (pinned), Python itself from research/.python-version.
+  research-tests:
+    name: research tests (python)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: research
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Run research tests
+        run: uv run --frozen pytest -q
