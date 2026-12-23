@@ -110,10 +110,14 @@ add_executable(unit_tests
   tests/test_query_server.cpp
   tests/test_spsc_ring.cpp
   tests/test_object_pool.cpp
+  tests/test_concurrency_pipeline.cpp
 )
 target_link_libraries(unit_tests PRIVATE itch exec ZLIB::ZLIB Threads::Threads
                                           Catch2::Catch2WithMain)
 target_compile_options(unit_tests PRIVATE ${PROJECT_WARNINGS})
+# test_concurrency_pipeline.cpp reuses the benchmark's synthetic-session
+# generator (bench/synthetic_session.hpp) rather than a second copy of it.
+target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bench)
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(CTest)

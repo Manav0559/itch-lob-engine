@@ -60,7 +60,13 @@ inline std::uint32_t lot_shares(std::mt19937& rng) {
 // E/C/X/D/U messages reference real, live refs instead of missing ones — a
 // lookup that always fails is a much cheaper (and unrepresentative) code
 // path than the mutation being benchmarked.
-inline std::vector<std::uint8_t> generate_synthetic_session() {
+//
+// total_messages defaults to the benchmark size; tests pass a smaller count
+// (the RNG sequence is identical, so a shorter session is an exact prefix of
+// the longer one's message stream) so the same generator can run under
+// ThreadSanitizer and the -O0 coverage build in seconds.
+inline std::vector<std::uint8_t> generate_synthetic_session(
+    std::size_t total_messages = kTotalMessages) {
     using namespace itch::encode;
 
     std::mt19937 rng(kSeed);
@@ -81,14 +87,14 @@ inline std::vector<std::uint8_t> generate_synthetic_session() {
             {static_cast<std::uint16_t>(i), kSymbols[i].ticker, kSymbols[i].mid_price, {}});
 
     std::vector<std::uint8_t> raw;
-    raw.reserve(kTotalMessages * 40);  // rough average frame size, just a reserve hint
+    raw.reserve(total_messages * 40);  // rough average frame size, just a reserve hint
 
     std::uint64_t next_ref = 1;
     std::uint64_t next_match = 1;
     constexpr std::uint64_t kBaseTs = 34'200'000'000'000ull;  // 09:30:00, ns since midnight
     constexpr std::uint64_t kTsStep = 9'000'000ull;
 
-    for (std::size_t i = 0; i < kTotalMessages; ++i) {
+    for (std::size_t i = 0; i < total_messages; ++i) {
         Symbol& sym = symbols[static_cast<std::size_t>(sym_pick(rng))];
         const std::uint64_t ts = kBaseTs + i * kTsStep;
         // An empty pool has nothing to execute/cancel/delete/replace against.
