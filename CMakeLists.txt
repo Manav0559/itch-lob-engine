@@ -79,6 +79,15 @@ add_executable(bench_threaded bench/bench_threaded_main.cpp)
 target_link_libraries(bench_threaded PRIVATE itch ZLIB::ZLIB Threads::Threads)
 target_compile_options(bench_threaded PRIVATE ${PROJECT_WARNINGS})
 
+# Cross-thread handoff benchmark for include/concurrency/: SpscRing vs the
+# same ring without cached indices vs std::mutex + std::queue (throughput and
+# ping-pong RTT percentiles), plus ObjectPool vs new/delete. Writes
+# bench/results_concurrency.csv; see docs/concurrency.md. Manual-run, not part
+# of ctest (CI runs only its --quick smoke mode, which writes nothing).
+add_executable(bench_concurrency bench/bench_concurrency.cpp)
+target_link_libraries(bench_concurrency PRIVATE itch Threads::Threads)
+target_compile_options(bench_concurrency PRIVATE ${PROJECT_WARNINGS})
+
 include(FetchContent)
 FetchContent_Declare(
   Catch2
