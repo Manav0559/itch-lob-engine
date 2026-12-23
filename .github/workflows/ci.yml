@@ -362,16 +362,23 @@ jobs:
       #     (seen as "unable to open .../catch2-build/src/src/catch2/..." --
       #     that doubled src/src is the symptom, not a file that's actually
       #     missing from the build).
+      #   inconsistent: added Dec 2026, when ubuntu-latest moved to gcc 15 +
+      #     lcov 2.4 — gcov now reports Catch2's TEMPLATE_TEST_CASE
+      #     instantiations with mismatched function end lines (first seen on
+      #     tests/test_replay_threaded.cpp, a file no change touched), and
+      #     lcov 2.4 treats that as fatal. It only affects test-file function
+      #     records, which the --remove '*/tests/*' step below discards anyway.
       - name: Capture coverage with lcov
         run: |
           lcov --capture --directory build-coverage \
             --output-file coverage/lcov.info --rc branch_coverage=1 \
-            --ignore-errors mismatch,source
+            --ignore-errors mismatch,source,inconsistent
           lcov --remove coverage/lcov.info \
             '/usr/*' '*/_deps/*' '*/tests/*' \
             --output-file coverage/lcov.filtered.info \
-            --rc branch_coverage=1
-          lcov --list coverage/lcov.filtered.info --rc branch_coverage=1
+            --rc branch_coverage=1 --ignore-errors inconsistent
+          lcov --list coverage/lcov.filtered.info --rc branch_coverage=1 \
+            --ignore-errors inconsistent
 
       # Prints a line/branch coverage table straight to the Actions run's
       # job summary (visible without opening the README) and writes
