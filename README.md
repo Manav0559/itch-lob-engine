@@ -15,7 +15,8 @@ days.
 
 **Project rule: every number in this README is produced by a committed target
 you can run.** The numbers below come from `./build/bench` (see
-[bench/](bench/)) on an Apple M2 (arm64, macOS 26.1), `-O2`, AppleClang 17 —
+[bench/](bench/)) on an Apple M2 (arm64, macOS 26.1), CMake `Release` build
+(`-O3 -DNDEBUG`, the default in `CMakeLists.txt`), AppleClang 17 —
 a fixed-seed synthetic 2.2M-message session across 9 symbols, one discarded
 warm-up pass + 3 measured passes. Regenerate with:
 
