@@ -52,6 +52,17 @@ before trusting `LadderBook`'s numbers in it — a fixed-window sizing issue
 that file surfaced makes roughly 30% of `LadderBook`'s timed mutations on
 it cheap rejections, not real work.
 
+## End-to-end, full day (decode -> book)
+
+`bench/run_e2e.sh` runs `bench_e2e` over a full NASDAQ day (12302019) in
+every configuration: decode only, decode + book, subset, pipelined, latency;
+mmap vs `read()` vs gzip input; full day vs a hot 512 MiB prefix. It writes
+`bench/results_e2e_*.{csv,txt}`. Results, method and a comparison against
+other engines' published numbers are in
+[docs/benchmarks-e2e.md](../docs/benchmarks-e2e.md). Unlike `bench` and
+`bench_threaded`, which time components in isolation, this is the number to
+compare with other engines' "full ITCH day" figures.
+
 ## Plotting
 
 ```bash
