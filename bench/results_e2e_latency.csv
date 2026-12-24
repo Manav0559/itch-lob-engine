@@ -1,0 +1,9 @@
+label,scope,count,p50_ns,p99_ns,p999_ns,max_ns
+full_mmap_latency,all,1316209685,125,708,3625,126086417
+full_mmap_latency,A+F,593157280,125,625,3208,126086417
+full_mmap_latency,E,28614120,125,667,2084,4269125
+full_mmap_latency,C,499585,42,666,3541,515875
+full_mmap_latency,X,13938380,42,458,709,441750
+full_mmap_latency,D,571804985,84,667,3875,53553542
+full_mmap_latency,U,108195335,250,916,4583,113690458
+full_mmap_latency,clock_read_pair_overhead,2000000,0,42,42,17500

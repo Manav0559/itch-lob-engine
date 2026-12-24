@@ -1,0 +1,141 @@
+=== full_mmap_touch
+[touch mmap ladder] warmup 1: 24.772 s  frames=0  0.00M msgs/s  0.00 ns/msg  0.33 GB/s  resident=0%  load=4.31  check=28924603
+[touch mmap ladder] run 1: 25.105 s  frames=0  0.00M msgs/s  0.00 ns/msg  0.33 GB/s  resident=14%  load=3.37  check=28924603
+[touch mmap ladder] run 2: 25.642 s  frames=0  0.00M msgs/s  0.00 ns/msg  0.32 GB/s  resident=14%  load=3.69  check=28924603
+[touch mmap ladder] run 3: 25.575 s  frames=0  0.00M msgs/s  0.00 ns/msg  0.32 GB/s  resident=13%  load=3.47  check=28924603
+[touch mmap ladder] run 4: 24.945 s  frames=0  0.00M msgs/s  0.00 ns/msg  0.33 GB/s  resident=14%  load=3.98  check=28924603
+[touch mmap ladder] run 5: 24.952 s  frames=0  0.00M msgs/s  0.00 ns/msg  0.33 GB/s  resident=13%  load=3.54  check=28924603
+SUMMARY full_mmap_touch: frames=0 bytes=8251407909 median 25.105 s [24.945-25.642]  0.00M msgs/s [0.00-0.00]  0.00 ns/msg  book_msgs=0 books=0 open_orders=0 levels=0/0 unknown_refs=0 max_rss=1226 MB
+=== full_mmap_decode
+[decode mmap ladder] warmup 1: 27.105 s  frames=268744780  9.91M msgs/s  100.86 ns/msg  0.30 GB/s  resident=13%  load=3.07  check=8243951552838341118
+[decode mmap ladder] run 1: 27.413 s  frames=268744780  9.80M msgs/s  102.00 ns/msg  0.30 GB/s  resident=13%  load=3.03  check=8243951552838341118
+[decode mmap ladder] run 2: 27.018 s  frames=268744780  9.95M msgs/s  100.53 ns/msg  0.31 GB/s  resident=11%  load=2.89  check=8243951552838341118
+[decode mmap ladder] run 3: 27.190 s  frames=268744780  9.88M msgs/s  101.17 ns/msg  0.30 GB/s  resident=11%  load=2.94  check=8243951552838341118
+[decode mmap ladder] run 4: 27.410 s  frames=268744780  9.80M msgs/s  101.99 ns/msg  0.30 GB/s  resident=13%  load=5.65  check=8243951552838341118
+[decode mmap ladder] run 5: 27.092 s  frames=268744780  9.92M msgs/s  100.81 ns/msg  0.30 GB/s  resident=14%  load=4.70  check=8243951552838341118
+SUMMARY full_mmap_decode: frames=268744780 bytes=8251407909 median 27.190 s [27.018-27.413]  9.88M msgs/s [9.80-9.95]  101.17 ns/msg  book_msgs=263241937 books=0 open_orders=0 levels=0/0 unknown_refs=0 max_rss=1188 MB
+=== full_mmap_book
+[book mmap ladder] warmup 1: 72.333 s  frames=268744780  3.72M msgs/s  269.15 ns/msg  0.11 GB/s  resident=13%  load=4.23  check=0
+[book mmap ladder] run 1: 73.719 s  frames=268744780  3.65M msgs/s  274.31 ns/msg  0.11 GB/s  resident=5%  load=3.74  check=0
+[book mmap ladder] run 2: 72.949 s  frames=268744780  3.68M msgs/s  271.44 ns/msg  0.11 GB/s  resident=4%  load=5.06  check=0
+[book mmap ladder] run 3: 73.905 s  frames=268744780  3.64M msgs/s  275.00 ns/msg  0.11 GB/s  resident=4%  load=3.91  check=0
+[book mmap ladder] run 4: 74.681 s  frames=268744780  3.60M msgs/s  277.89 ns/msg  0.11 GB/s  resident=5%  load=3.63  check=0
+[book mmap ladder] run 5: 74.018 s  frames=268744780  3.63M msgs/s  275.42 ns/msg  0.11 GB/s  resident=6%  load=3.46  check=0
+SUMMARY full_mmap_book: frames=268744780 bytes=8251407909 median 73.905 s [72.949-74.681]  3.64M msgs/s [3.60-3.68]  275.00 ns/msg  book_msgs=263241937 books=8892 open_orders=0 levels=0/0 unknown_refs=1342205 max_rss=1842 MB
+=== full_mmap_subset
+subset: 14 of 14 tickers resolved via stock directory
+[subset mmap ladder] warmup 1: 28.116 s  frames=268744780  9.56M msgs/s  104.62 ns/msg  0.29 GB/s  resident=6%  load=3.37  check=0
+[subset mmap ladder] run 1: 29.382 s  frames=268744780  9.15M msgs/s  109.33 ns/msg  0.28 GB/s  resident=9%  load=5.00  check=0
+[subset mmap ladder] run 2: 28.374 s  frames=268744780  9.47M msgs/s  105.58 ns/msg  0.29 GB/s  resident=10%  load=4.48  check=0
+[subset mmap ladder] run 3: 28.767 s  frames=268744780  9.34M msgs/s  107.04 ns/msg  0.29 GB/s  resident=9%  load=4.12  check=0
+[subset mmap ladder] run 4: 28.698 s  frames=268744780  9.36M msgs/s  106.78 ns/msg  0.29 GB/s  resident=11%  load=3.61  check=0
+[subset mmap ladder] run 5: 28.731 s  frames=268744780  9.35M msgs/s  106.91 ns/msg  0.29 GB/s  resident=11%  load=3.31  check=0
+SUMMARY full_mmap_subset: frames=268744780 bytes=8251407909 median 28.731 s [28.374-29.382]  9.35M msgs/s [9.15-9.47]  106.91 ns/msg  book_msgs=13832837 books=14 open_orders=0 levels=0/0 unknown_refs=348 max_rss=1530 MB
+=== full_mmap_pipeline
+[pipeline mmap ladder] warmup 1: 53.484 s  frames=268744780  5.02M msgs/s  199.01 ns/msg  0.15 GB/s  resident=11%  load=5.95  check=0
+[pipeline mmap ladder] run 1: 55.331 s  frames=268744780  4.86M msgs/s  205.89 ns/msg  0.15 GB/s  resident=4%  load=5.62  check=0
+[pipeline mmap ladder] run 2: 54.622 s  frames=268744780  4.92M msgs/s  203.25 ns/msg  0.15 GB/s  resident=3%  load=4.71  check=0
+[pipeline mmap ladder] run 3: 54.318 s  frames=268744780  4.95M msgs/s  202.12 ns/msg  0.15 GB/s  resident=4%  load=7.51  check=0
+[pipeline mmap ladder] run 4: 53.731 s  frames=268744780  5.00M msgs/s  199.93 ns/msg  0.15 GB/s  resident=4%  load=5.51  check=0
+[pipeline mmap ladder] run 5: 53.584 s  frames=268744780  5.02M msgs/s  199.39 ns/msg  0.15 GB/s  resident=4%  load=4.84  check=0
+SUMMARY full_mmap_pipeline: frames=268744780 bytes=8251407909 median 54.318 s [53.584-55.331]  4.95M msgs/s [4.86-5.02]  202.12 ns/msg  book_msgs=263241937 books=8892 open_orders=0 levels=0/0 unknown_refs=1342205 max_rss=1870 MB
+=== full_mmap_latency
+[latency mmap ladder] warmup 1: 80.049 s  frames=268744780  3.36M msgs/s  297.86 ns/msg  0.10 GB/s  resident=5%  load=4.47  check=0
+[latency mmap ladder] run 1: 80.393 s  frames=268744780  3.34M msgs/s  299.14 ns/msg  0.10 GB/s  resident=3%  load=5.26  check=0
+[latency mmap ladder] run 2: 81.296 s  frames=268744780  3.31M msgs/s  302.50 ns/msg  0.10 GB/s  resident=3%  load=4.06  check=0
+[latency mmap ladder] run 3: 82.953 s  frames=268744780  3.24M msgs/s  308.67 ns/msg  0.10 GB/s  resident=3%  load=3.96  check=0
+[latency mmap ladder] run 4: 78.935 s  frames=268744780  3.40M msgs/s  293.72 ns/msg  0.10 GB/s  resident=4%  load=3.72  check=0
+[latency mmap ladder] run 5: 79.127 s  frames=268744780  3.40M msgs/s  294.43 ns/msg  0.10 GB/s  resident=3%  load=4.28  check=0
+SUMMARY full_mmap_latency: frames=268744780 bytes=8251407909 median 80.393 s [78.935-82.953]  3.34M msgs/s [3.24-3.40]  299.14 ns/msg  book_msgs=263241937 books=8892 open_orders=0 levels=0/0 unknown_refs=1342205 max_rss=1698 MB
+latency (book update only, all runs pooled, n=1316209685): p50=125 p99=708 p99.9=3625 max=126086417 ns; clock-read pair overhead p50=0 p99=42 ns
+=== full_read_touch
+[touch read ladder] warmup 1: 5.422 s  frames=0  0.00M msgs/s  0.00 ns/msg  1.52 GB/s  resident=4%  load=4.88  check=115596945
+[touch read ladder] run 1: 5.343 s  frames=0  0.00M msgs/s  0.00 ns/msg  1.54 GB/s  resident=12%  load=4.73  check=115596945
+[touch read ladder] run 2: 5.346 s  frames=0  0.00M msgs/s  0.00 ns/msg  1.54 GB/s  resident=14%  load=4.75  check=115596945
+[touch read ladder] run 3: 5.340 s  frames=0  0.00M msgs/s  0.00 ns/msg  1.55 GB/s  resident=12%  load=4.47  check=115596945
+[touch read ladder] run 4: 5.189 s  frames=0  0.00M msgs/s  0.00 ns/msg  1.59 GB/s  resident=13%  load=4.84  check=115596945
+[touch read ladder] run 5: 5.184 s  frames=0  0.00M msgs/s  0.00 ns/msg  1.59 GB/s  resident=14%  load=4.77  check=115596945
+SUMMARY full_read_touch: frames=0 bytes=8251407909 median 5.340 s [5.184-5.346]  0.00M msgs/s [0.00-0.00]  0.00 ns/msg  book_msgs=0 books=0 open_orders=0 levels=0/0 unknown_refs=0 max_rss=15 MB
+=== full_read_decode
+[decode read ladder] warmup 1: 5.824 s  frames=268744780  46.14M msgs/s  21.67 ns/msg  1.42 GB/s  resident=14%  load=4.63  check=8243951552838341118
+[decode read ladder] run 1: 5.888 s  frames=268744780  45.64M msgs/s  21.91 ns/msg  1.40 GB/s  resident=12%  load=4.74  check=8243951552838341118
+[decode read ladder] run 2: 6.062 s  frames=268744780  44.33M msgs/s  22.56 ns/msg  1.36 GB/s  resident=13%  load=4.68  check=8243951552838341118
+[decode read ladder] run 3: 6.073 s  frames=268744780  44.26M msgs/s  22.60 ns/msg  1.36 GB/s  resident=13%  load=4.54  check=8243951552838341118
+[decode read ladder] run 4: 5.948 s  frames=268744780  45.18M msgs/s  22.13 ns/msg  1.39 GB/s  resident=13%  load=4.38  check=8243951552838341118
+[decode read ladder] run 5: 5.960 s  frames=268744780  45.09M msgs/s  22.18 ns/msg  1.38 GB/s  resident=14%  load=4.11  check=8243951552838341118
+SUMMARY full_read_decode: frames=268744780 bytes=8251407909 median 5.960 s [5.888-6.073]  45.09M msgs/s [44.26-45.64]  22.18 ns/msg  book_msgs=263241937 books=0 open_orders=0 levels=0/0 unknown_refs=0 max_rss=14 MB
+=== full_read_book
+[book read ladder] warmup 1: 55.817 s  frames=268744780  4.81M msgs/s  207.70 ns/msg  0.15 GB/s  resident=13%  load=4.02  check=0
+[book read ladder] run 1: 55.873 s  frames=268744780  4.81M msgs/s  207.91 ns/msg  0.15 GB/s  resident=6%  load=3.87  check=0
+[book read ladder] run 2: 54.163 s  frames=268744780  4.96M msgs/s  201.54 ns/msg  0.15 GB/s  resident=5%  load=4.00  check=0
+[book read ladder] run 3: 55.814 s  frames=268744780  4.82M msgs/s  207.68 ns/msg  0.15 GB/s  resident=6%  load=4.08  check=0
+[book read ladder] run 4: 55.076 s  frames=268744780  4.88M msgs/s  204.94 ns/msg  0.15 GB/s  resident=5%  load=3.67  check=0
+[book read ladder] run 5: 55.036 s  frames=268744780  4.88M msgs/s  204.79 ns/msg  0.15 GB/s  resident=5%  load=3.89  check=0
+SUMMARY full_read_book: frames=268744780 bytes=8251407909 median 55.076 s [54.163-55.873]  4.88M msgs/s [4.81-4.96]  204.94 ns/msg  book_msgs=263241937 books=8892 open_orders=0 levels=0/0 unknown_refs=1342205 max_rss=1443 MB
+=== full_read_pipeline
+[pipeline read ladder] warmup 1: 53.614 s  frames=268744780  5.01M msgs/s  199.50 ns/msg  0.15 GB/s  resident=6%  load=6.82  check=0
+[pipeline read ladder] run 1: 54.537 s  frames=268744780  4.93M msgs/s  202.93 ns/msg  0.15 GB/s  resident=3%  load=5.94  check=0
+[pipeline read ladder] run 2: 53.768 s  frames=268744780  5.00M msgs/s  200.07 ns/msg  0.15 GB/s  resident=6%  load=5.39  check=0
+[pipeline read ladder] run 3: 53.932 s  frames=268744780  4.98M msgs/s  200.68 ns/msg  0.15 GB/s  resident=4%  load=4.65  check=0
+[pipeline read ladder] run 4: 53.372 s  frames=268744780  5.04M msgs/s  198.60 ns/msg  0.15 GB/s  resident=6%  load=5.18  check=0
+[pipeline read ladder] run 5: 56.604 s  frames=268744780  4.75M msgs/s  210.62 ns/msg  0.15 GB/s  resident=6%  load=4.66  check=0
+SUMMARY full_read_pipeline: frames=268744780 bytes=8251407909 median 53.932 s [53.372-56.604]  4.98M msgs/s [4.75-5.04]  200.68 ns/msg  book_msgs=263241937 books=8892 open_orders=0 levels=0/0 unknown_refs=1342205 max_rss=1381 MB
+=== full_gz_decode
+[decode gz_stream ladder] warmup 1: 13.991 s  frames=268744780  19.21M msgs/s  52.06 ns/msg  0.59 GB/s  resident=-100%  load=8.29  check=8243951552838341118
+[decode gz_stream ladder] run 1: 13.608 s  frames=268744780  19.75M msgs/s  50.63 ns/msg  0.61 GB/s  resident=-100%  load=7.19  check=8243951552838341118
+[decode gz_stream ladder] run 2: 13.613 s  frames=268744780  19.74M msgs/s  50.65 ns/msg  0.61 GB/s  resident=-100%  load=6.78  check=8243951552838341118
+[decode gz_stream ladder] run 3: 13.654 s  frames=268744780  19.68M msgs/s  50.81 ns/msg  0.60 GB/s  resident=-100%  load=6.16  check=8243951552838341118
+[decode gz_stream ladder] run 4: 13.601 s  frames=268744780  19.76M msgs/s  50.61 ns/msg  0.61 GB/s  resident=-100%  load=8.21  check=8243951552838341118
+[decode gz_stream ladder] run 5: 13.758 s  frames=268744780  19.53M msgs/s  51.19 ns/msg  0.60 GB/s  resident=-100%  load=7.05  check=8243951552838341118
+SUMMARY full_gz_decode: frames=268744780 bytes=8251407909 median 13.613 s [13.601-13.758]  19.74M msgs/s [19.53-19.76]  50.65 ns/msg  book_msgs=263241937 books=0 open_orders=0 levels=0/0 unknown_refs=0 max_rss=12 MB
+=== full_gz_book
+[book gz_stream ladder] warmup 1: 65.517 s  frames=268744780  4.10M msgs/s  243.79 ns/msg  0.13 GB/s  resident=-100%  load=6.64  check=0
+[book gz_stream ladder] run 1: 64.177 s  frames=268744780  4.19M msgs/s  238.80 ns/msg  0.13 GB/s  resident=-100%  load=5.06  check=0
+[book gz_stream ladder] run 2: 63.787 s  frames=268744780  4.21M msgs/s  237.35 ns/msg  0.13 GB/s  resident=-100%  load=3.95  check=0
+[book gz_stream ladder] run 3: 62.007 s  frames=268744780  4.33M msgs/s  230.73 ns/msg  0.13 GB/s  resident=-100%  load=3.81  check=0
+[book gz_stream ladder] run 4: 63.357 s  frames=268744780  4.24M msgs/s  235.75 ns/msg  0.13 GB/s  resident=-100%  load=4.09  check=0
+[book gz_stream ladder] run 5: 62.530 s  frames=268744780  4.30M msgs/s  232.68 ns/msg  0.13 GB/s  resident=-100%  load=3.94  check=0
+SUMMARY full_gz_book: frames=268744780 bytes=8251407909 median 63.357 s [62.007-64.177]  4.24M msgs/s [4.19-4.33]  235.75 ns/msg  book_msgs=263241937 books=8892 open_orders=0 levels=0/0 unknown_refs=1342205 max_rss=1475 MB
+=== full_gz_pipeline
+[pipeline gz_stream ladder] warmup 1: 52.812 s  frames=268744780  5.09M msgs/s  196.51 ns/msg  0.16 GB/s  resident=-100%  load=3.46  check=0
+[pipeline gz_stream ladder] run 1: 52.421 s  frames=268744780  5.13M msgs/s  195.06 ns/msg  0.16 GB/s  resident=-100%  load=4.42  check=0
+[pipeline gz_stream ladder] run 2: 52.633 s  frames=268744780  5.11M msgs/s  195.85 ns/msg  0.16 GB/s  resident=-100%  load=4.36  check=0
+[pipeline gz_stream ladder] run 3: 55.049 s  frames=268744780  4.88M msgs/s  204.84 ns/msg  0.15 GB/s  resident=-100%  load=4.64  check=0
+[pipeline gz_stream ladder] run 4: 58.300 s  frames=268744780  4.61M msgs/s  216.94 ns/msg  0.14 GB/s  resident=-100%  load=5.34  check=0
+[pipeline gz_stream ladder] run 5: 57.929 s  frames=268744780  4.64M msgs/s  215.55 ns/msg  0.14 GB/s  resident=-100%  load=5.47  check=0
+SUMMARY full_gz_pipeline: frames=268744780 bytes=8251407909 median 55.049 s [52.421-58.300]  4.88M msgs/s [4.61-5.13]  204.84 ns/msg  book_msgs=263241937 books=8892 open_orders=0 levels=0/0 unknown_refs=1342205 max_rss=1378 MB
+=== prefix_hot_touch
+[touch mmap_prefix ladder] warmup 1: 1.314 s  frames=0  0.00M msgs/s  0.00 ns/msg  0.41 GB/s  resident=0%  load=4.72  check=1770093
+[touch mmap_prefix ladder] run 1: 0.033 s  frames=0  0.00M msgs/s  0.00 ns/msg  16.25 GB/s  resident=100%  load=4.72  check=1770093
+[touch mmap_prefix ladder] run 2: 0.034 s  frames=0  0.00M msgs/s  0.00 ns/msg  15.62 GB/s  resident=100%  load=4.72  check=1770093
+[touch mmap_prefix ladder] run 3: 0.033 s  frames=0  0.00M msgs/s  0.00 ns/msg  16.06 GB/s  resident=100%  load=4.72  check=1770093
+[touch mmap_prefix ladder] run 4: 0.031 s  frames=0  0.00M msgs/s  0.00 ns/msg  17.23 GB/s  resident=100%  load=4.72  check=1770093
+[touch mmap_prefix ladder] run 5: 0.029 s  frames=0  0.00M msgs/s  0.00 ns/msg  18.27 GB/s  resident=100%  load=4.66  check=1770093
+SUMMARY prefix_hot_touch: frames=0 bytes=536870912 median 0.033 s [0.029-0.034]  0.00M msgs/s [0.00-0.00]  0.00 ns/msg  book_msgs=0 books=0 open_orders=0 levels=0/0 unknown_refs=0 max_rss=540 MB
+=== prefix_hot_decode
+[decode mmap_prefix ladder] warmup 1: 0.157 s  frames=16417411  104.83M msgs/s  9.54 ns/msg  3.43 GB/s  resident=100%  load=4.66  check=12405993131086735604
+[decode mmap_prefix ladder] run 1: 0.148 s  frames=16417411  111.27M msgs/s  8.99 ns/msg  3.64 GB/s  resident=100%  load=4.66  check=12405993131086735604
+[decode mmap_prefix ladder] run 2: 0.149 s  frames=16417411  110.01M msgs/s  9.09 ns/msg  3.60 GB/s  resident=100%  load=4.66  check=12405993131086735604
+[decode mmap_prefix ladder] run 3: 0.147 s  frames=16417411  111.89M msgs/s  8.94 ns/msg  3.66 GB/s  resident=100%  load=4.66  check=12405993131086735604
+[decode mmap_prefix ladder] run 4: 0.153 s  frames=16417411  106.99M msgs/s  9.35 ns/msg  3.50 GB/s  resident=100%  load=4.66  check=12405993131086735604
+[decode mmap_prefix ladder] run 5: 0.175 s  frames=16417411  93.98M msgs/s  10.64 ns/msg  3.07 GB/s  resident=100%  load=4.66  check=12405993131086735604
+SUMMARY prefix_hot_decode: frames=16417411 bytes=536870912 median 0.149 s [0.147-0.175]  110.01M msgs/s [93.98-111.89]  9.09 ns/msg  book_msgs=15037165 books=0 open_orders=0 levels=0/0 unknown_refs=0 max_rss=540 MB
+=== prefix_hot_book
+[book mmap_prefix ladder] warmup 1: 6.037 s  frames=16417411  2.72M msgs/s  367.74 ns/msg  0.09 GB/s  resident=100%  load=4.66  check=0
+[book mmap_prefix ladder] run 1: 6.823 s  frames=16417411  2.41M msgs/s  415.58 ns/msg  0.08 GB/s  resident=76%  load=5.09  check=0
+[book mmap_prefix ladder] run 2: 6.538 s  frames=16417411  2.51M msgs/s  398.21 ns/msg  0.08 GB/s  resident=64%  load=4.92  check=0
+[book mmap_prefix ladder] run 3: 5.100 s  frames=16417411  3.22M msgs/s  310.64 ns/msg  0.11 GB/s  resident=97%  load=4.70  check=0
+[book mmap_prefix ladder] run 4: 5.549 s  frames=16417411  2.96M msgs/s  338.00 ns/msg  0.10 GB/s  resident=81%  load=4.48  check=0
+[book mmap_prefix ladder] run 5: 5.069 s  frames=16417411  3.24M msgs/s  308.76 ns/msg  0.11 GB/s  resident=97%  load=4.36  check=0
+SUMMARY prefix_hot_book: frames=16417411 bytes=536870912 median 5.549 s [5.069-6.823]  2.96M msgs/s [2.41-3.24]  338.00 ns/msg  book_msgs=15037165 books=8891 open_orders=1649667 levels=349738/356418 unknown_refs=129073 max_rss=1782 MB
+=== prefix_hot_pipeline
+[pipeline mmap_prefix ladder] warmup 1: 5.383 s  frames=16417411  3.05M msgs/s  327.85 ns/msg  0.10 GB/s  resident=100%  load=4.49  check=0
+[pipeline mmap_prefix ladder] run 1: 5.292 s  frames=16417411  3.10M msgs/s  322.35 ns/msg  0.10 GB/s  resident=83%  load=4.77  check=0
+[pipeline mmap_prefix ladder] run 2: 5.453 s  frames=16417411  3.01M msgs/s  332.17 ns/msg  0.10 GB/s  resident=96%  load=4.95  check=0
+[pipeline mmap_prefix ladder] run 3: 6.133 s  frames=16417411  2.68M msgs/s  373.59 ns/msg  0.09 GB/s  resident=93%  load=4.96  check=0
+[pipeline mmap_prefix ladder] run 4: 5.582 s  frames=16417411  2.94M msgs/s  339.99 ns/msg  0.10 GB/s  resident=79%  load=4.81  check=0
+[pipeline mmap_prefix ladder] run 5: 5.363 s  frames=16417411  3.06M msgs/s  326.69 ns/msg  0.10 GB/s  resident=97%  load=4.91  check=0
+SUMMARY prefix_hot_pipeline: frames=16417411 bytes=536870912 median 5.453 s [5.292-6.133]  3.01M msgs/s [2.68-3.10]  332.17 ns/msg  book_msgs=15037165 books=8891 open_orders=1649667 levels=349738/356418 unknown_refs=129073 max_rss=1732 MB
+=== ref_mmap_book_map
+[book mmap map] run 1: 80.223 s  frames=268744780  3.35M msgs/s  298.51 ns/msg  0.10 GB/s  resident=6%  load=4.84  check=0
+SUMMARY ref_mmap_book_map: frames=268744780 bytes=8251407909 median 80.223 s [80.223-80.223]  3.35M msgs/s [3.35-3.35]  298.51 ns/msg  book_msgs=263241937 books=8892 open_orders=0 levels=0/0 unknown_refs=0 max_rss=1258 MB
