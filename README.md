@@ -217,8 +217,9 @@ repo.
   bounded price window fixed at construction (see `include/book/ladder_book.hpp`).
   Regenerated after `LadderBook` became the production default (see the
   `pipeline::BookTable`/`BookBuilder` entry above) — absolute numbers move
-  run to run with this machine's background load (the project's own
-  single-run-no-warmup caveat, and why `bench/check_budget.py`'s CI gate is a
+  run to run with this machine's background load (even with the discarded
+  warm-up pass and 3 measured passes `./build/bench` uses, and why
+  `bench/check_budget.py`'s CI gate is a
   same-run ratio check, not an absolute one), but the ratio between the two
   books is the reproducible, load-bearing part of this table.
 
