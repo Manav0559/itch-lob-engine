@@ -79,6 +79,13 @@ add_executable(bench_threaded bench/bench_threaded_main.cpp)
 target_link_libraries(bench_threaded PRIVATE itch ZLIB::ZLIB Threads::Threads)
 target_compile_options(bench_threaded PRIVATE ${PROJECT_WARNINGS})
 
+# End-to-end full-day benchmark: raw file -> decode -> book, timed as one
+# pass (see docs/benchmarks-e2e.md and bench/run_e2e.sh). Manual-run like
+# the two above; only its tiny --selftest smoke run is part of ctest.
+add_executable(bench_e2e bench/bench_e2e_main.cpp)
+target_link_libraries(bench_e2e PRIVATE itch ZLIB::ZLIB Threads::Threads)
+target_compile_options(bench_e2e PRIVATE ${PROJECT_WARNINGS})
+
 include(FetchContent)
 FetchContent_Declare(
   Catch2
@@ -126,3 +133,8 @@ add_test(NAME replay_selftest COMMAND replay --selftest)
 # instead of running until Ctrl-C, the way plain `replay_query --selftest`
 # (a manual/demo invocation, not this test) does by default.
 add_test(NAME replay_query_selftest COMMAND replay_query --selftest --serve-seconds 1)
+
+# Smoke run of every bench_e2e mode on a 2.2M-message synthetic session,
+# through both the mmap and gzip-stream input paths, with frame-count and
+# final-book-state cross-checks. The full-day benchmark itself is not in CI.
+add_test(NAME bench_e2e_selftest COMMAND bench_e2e --selftest)

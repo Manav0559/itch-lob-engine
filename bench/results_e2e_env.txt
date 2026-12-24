@@ -1,0 +1,13 @@
+date_utc: 2026-12-24T06:35:17Z
+git: b4b9631
+input: <data-dir>/12302019.NASDAQ_ITCH50.gz sha256=ef03df46a27e6bda4dead017f84c2e3979df7211f02c7868b51d53fceb99c689 gz_bytes=3524013057 raw_bytes=8251407909
+runs: 5 measured after 1 warm-up; prefix_bytes: 536870912
+uname: Darwin 25.1.0 arm64
+os: macOS 26.1 (25B78)
+cpu: Apple M2, 4P+4E cores
+ram_bytes: 8589934592
+page_size: 16384
+power: Battery Power
+compiler: Apple clang version 17.0.0 (clang-1700.6.4.2)
+compile_command: /usr/bin/c++  -I./include -O3 -DNDEBUG -std=c++20 -arch arm64 -Wall -Wextra -Wpedantic -Werror -o CMakeFiles/bench_e2e.dir/bench/bench_e2e_main.cpp.o -c ./bench/bench_e2e_main.cpp
+zlib: 1.2.12 (python runtime; the binary links the system zlib)
