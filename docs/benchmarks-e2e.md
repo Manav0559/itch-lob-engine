@@ -191,6 +191,12 @@ support this:
 - 0.82% of add orders have a price that is not a multiple of 100.
 - `LadderBook`'s `unknown_refs` there is 0.86% of book messages.
 
+This is also the first real-day check of the window-growth fix in
+[the devlog's "Follow-up 1"](devlog-orderbook-vs-ladderbook.md#follow-up-1-landed-ladderbook-now-grows-instead-of-rejecting),
+which had only been verified by unit tests. Before that fix, the devlog measured 80,712,122
+`unknown_refs` on this same file. It is now 1,342,205. The growth fix works, and what remains
+looks like the separate tick-grid problem described above.
+
 Rejected messages are cheap, so this biases `LadderBook`'s throughput slightly *upward*.
 It is not fixed here, because this PR only measures. Even with that bias, `LadderBook` beats
 `std::map` end to end by only ~9% (3.64M vs 3.35M on mmap). The per-mutation microbenchmark
