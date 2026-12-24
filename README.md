@@ -65,7 +65,9 @@ repo.
       exhibit: `replay`/`replay_threaded` route every message through a
       dense, locate-indexed `pipeline::BookTable` (`include/pipeline/
       book_table.hpp`) backed by `LadderBook` by default — pass `--map` to
-      force the `std::map`-based `OrderBook` instead, for an explicit A/B.
+      force the `std::map`-based `OrderBook` instead, for an explicit A/B
+      (and for zero dropped messages: on a real day `LadderBook` still drops
+      0.51% of book messages, see below).
       Wiring this up surfaced (and fixed) a real bug: `LadderBook`'s tick-grid
       alignment wasn't anchored consistently, which would have silently
       merged distinct real price levels once fed actual exchange data instead
@@ -73,16 +75,24 @@ repo.
       [docs/devlog-orderbook-vs-ladderbook.md](docs/devlog-orderbook-vs-ladderbook.md).
 - [x] Validated against a real, complete NASDAQ day file (not just the
       synthetic session): `./build/bench` and `./build/replay` against the
-      full public Dec 30, 2019 file (268.7M frames, 8,892 symbols) confirm
-      `LadderBook` stays faster than `OrderBook` at every percentile, but
-      also surfaced a second real bug in the same family as the one above —
-      `LadderBook`'s fixed ±30% construction-time price window rejects
-      ~30% of mutations on a real day's worth of real price action, which
-      OrderBook's unbounded ladders never do — see
-      [docs/devlog-orderbook-vs-ladderbook.md](docs/devlog-orderbook-vs-ladderbook.md#closing-the-open-question-a-real-nasdaq-day)
-      for the numbers, the root cause, and what fixing it requires before
-      the real-day results can replace the synthetic ones above as the
-      primary claim.
+      full public Dec 30, 2019 file (268.7M frames, 8,892 symbols) surfaced
+      a second real bug in the same family as the one above: `LadderBook`'s
+      fixed ±30% construction-time price window rejected ~30% of mutations
+      (80,712,122 `unknown_refs`) on a real day, which OrderBook's unbounded
+      ladders never do. That run showed `LadderBook` faster at every
+      percentile, but it was skipping those rejected messages, so it
+      overstated the gap. **The window bug is fixed on main**: `LadderBook`
+      now grows its window instead of rejecting (`grow_to_include()` in
+      `include/book/ladder_book.hpp`, regression test in
+      `tests/test_ladder_book.cpp`) — see
+      [docs/devlog-orderbook-vs-ladderbook.md](docs/devlog-orderbook-vs-ladderbook.md#follow-up-1-landed-ladderbook-now-grows-instead-of-rejecting).
+      The real-day re-run in open PR #25 (`docs/benchmarks-e2e.md`,
+      `bench/results_e2e_summary.csv`) brings `unknown_refs` down to
+      1,342,205, i.e. **`LadderBook` still drops 0.51% of book messages** on
+      that day (OrderBook: 0), most likely sub-dollar prices off its $0.01
+      tick grid, and end to end (decode + book, mmap) it is only **~9% faster**
+      than `OrderBook` (3.64M vs 3.35M msgs/s; the `OrderBook` figure is a
+      single run).
 - [x] Full-day invariant suite: a synthetic trading day replayed through
       `OrderBook`, `LadderBook`, and an independent from-scratch reference
       model, cross-checked against each other at every 250-message checkpoint
@@ -193,7 +203,11 @@ repo.
   are faster than red-black trees" in the abstract — it's *by how much*,
   measured on the same byte-identical stream through both implementations.
   `LadderBook`'s O(1) indexed lookup beats `OrderBook`'s O(log levels) tree
-  work across every message type, and the gap widens sharply in the tail:
+  work across every message type, and the gap widens sharply in the tail.
+  These are per-message microbenchmark numbers on the synthetic session; on a
+  real full day end to end the gap is ~9%, and `LadderBook` drops 0.51% of
+  book messages that `OrderBook` handles (open PR #25, see the real-day entry
+  above):
 
   | type | OrderBook p50 | LadderBook p50 | OrderBook p99.9 | LadderBook p99.9 |
   |------|--------------:|---------------:|----------------:|-----------------:|
