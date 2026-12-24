@@ -1,6 +1,6 @@
 date_utc: 2026-12-24T06:35:17Z
 git: b4b9631
-input: ~/.claude/jobs/c2315f5b/tmp/itch-e2e/data/12302019.NASDAQ_ITCH50.gz sha256=ef03df46a27e6bda4dead017f84c2e3979df7211f02c7868b51d53fceb99c689 gz_bytes=3524013057 raw_bytes=8251407909
+input: <data-dir>/12302019.NASDAQ_ITCH50.gz sha256=ef03df46a27e6bda4dead017f84c2e3979df7211f02c7868b51d53fceb99c689 gz_bytes=3524013057 raw_bytes=8251407909
 runs: 5 measured after 1 warm-up; prefix_bytes: 536870912
 uname: Darwin 25.1.0 arm64
 os: macOS 26.1 (25B78)
