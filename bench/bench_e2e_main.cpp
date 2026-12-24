@@ -40,6 +40,7 @@
 #include <string>
 #include <vector>
 
+#include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -77,6 +78,7 @@ struct Options {
     std::string csv;
     std::string summary_csv;
     std::string latency_csv;
+    bool read_io = false;  // uncompressed input via read() into a reused buffer instead of mmap
     bool selftest = false;
 };
 
@@ -85,7 +87,7 @@ struct Options {
                  "usage: bench_e2e --input FILE [--mode touch|decode|book|subset|pipeline|latency]\n"
                  "                 [--book ladder|map] [--runs N] [--warmup N] [--prefix-bytes N]\n"
                  "                 [--tickers A,B,..] [--locates 1,2,..] [--label S]\n"
-                 "                 [--csv F] [--summary-csv F] [--latency-csv F]\n"
+                 "                 [--csv F] [--summary-csv F] [--latency-csv F] [--io mmap|read]\n"
                  "       bench_e2e --selftest\n"
                  "FILE ending in .gz is streamed through zlib; anything else is mmap'd.\n");
     std::exit(2);
@@ -111,6 +113,11 @@ Options parse_args(int argc, char** argv) {
         else if (a == "--csv") o.csv = next();
         else if (a == "--summary-csv") o.summary_csv = next();
         else if (a == "--latency-csv") o.latency_csv = next();
+        else if (a == "--io") {
+            const std::string v = next();
+            if (v != "mmap" && v != "read") usage();
+            o.read_io = v == "read";
+        }
         else if (a == "--selftest") o.selftest = true;
         else usage();
     }
@@ -397,6 +404,52 @@ std::uint64_t book_msg_count(const std::array<std::uint64_t, 256>& c) {
     return n;
 }
 
+// Longest prefix of [data, data+len) made of complete frames (same walk as
+// io::GzipSource's private helper).
+std::size_t frame_boundary(const std::uint8_t* data, std::size_t len) {
+    std::size_t off = 0;
+    while (off + 2 <= len) {
+        const std::uint16_t mlen = itch::be16(data + off);
+        if (mlen == 0 || off + 2 + mlen > len) break;
+        off += 2 + std::size_t{mlen};
+    }
+    return off;
+}
+
+// Uncompressed input through plain read() calls into one reused 8 MiB buffer
+// (frames straddling a chunk edge are carried over, as in io::GzipSource).
+// Compared against mmap because on a file larger than RAM the two hit the
+// SSD very differently: mmap takes one page fault per 16 KiB page, read()
+// asks for 8 MiB at a time and gets the kernel's read-ahead.
+// `on_chunk(ptr, complete_len)` consumes each block of whole frames.
+template <typename OnChunk>
+std::size_t read_stream(const std::string& path, std::size_t limit, OnChunk&& on_chunk) {
+    const int fd = ::open(path.c_str(), O_RDONLY);
+    if (fd < 0) throw std::runtime_error("open failed: " + path);
+    constexpr std::size_t kChunk = 8u << 20;
+    std::vector<std::uint8_t> buf(kChunk + 65536 + 2);
+    std::size_t have = 0, total = 0;
+    while (true) {
+        std::size_t want = kChunk;
+        if (limit != 0 && total + want > limit) want = limit - total;
+        if (want == 0) break;
+        const ssize_t n = ::read(fd, buf.data() + have, want);
+        if (n < 0) {
+            ::close(fd);
+            throw std::runtime_error("read failed: " + path);
+        }
+        if (n == 0) break;
+        total += static_cast<std::size_t>(n);
+        have += static_cast<std::size_t>(n);
+        const std::size_t complete = frame_boundary(buf.data(), have);
+        on_chunk(buf.data(), complete);
+        std::memmove(buf.data(), buf.data() + complete, have - complete);
+        have -= complete;
+    }
+    ::close(fd);
+    return total;
+}
+
 // Feeds the whole input to `h` and returns frames consumed. The input source
 // (mmap + page faults, or gzip inflate) is deliberately inside the caller's
 // timed region: that's the end-to-end cost.
@@ -406,6 +459,13 @@ std::size_t feed(const Options& o, Handler& h, std::size_t& bytes) {
         io::GzipSource src(o.input);
         const std::size_t frames = src.run(h);
         bytes = src.bytes_decompressed();
+        return frames;
+    }
+    if (o.read_io) {
+        std::size_t frames = 0;
+        bytes = read_stream(o.input, o.prefix_bytes, [&](const std::uint8_t* p, std::size_t n) {
+            frames += itch::parse_stream(p, n, h);
+        });
         return frames;
     }
     io::MmapSource src(o.input);
@@ -424,6 +484,17 @@ PassResult run_pass(const Options& o, const std::bitset<65536>& mask) {
     PassResult r;
     if (o.mode == "touch") {
         if (is_gz(o.input)) throw std::runtime_error("touch mode needs an uncompressed file");
+        if (o.read_io) {
+            std::uint64_t acc = 0;
+            const auto t0 = Clock::now();
+            r.bytes = read_stream(o.input, o.prefix_bytes, [&](const std::uint8_t* p, std::size_t n) {
+                for (std::size_t off = 0; off < n; off += 4096) acc += p[off];
+            });
+            const auto t1 = Clock::now();
+            r.checksum = acc;
+            r.elapsed_s = secs(t0, t1);
+            return r;
+        }
         const auto t0 = Clock::now();
         io::MmapSource src(o.input);
         std::size_t len = src.size();
@@ -527,7 +598,8 @@ std::string fmt(const char* f, double v) {
 
 std::string source_name(const Options& o) {
     if (is_gz(o.input)) return "gz_stream";
-    return o.prefix_bytes ? "mmap_prefix" : "mmap";
+    const std::string base = o.read_io ? "read" : "mmap";
+    return o.prefix_bytes ? base + "_prefix" : base;
 }
 
 template <typename BookType>
@@ -726,6 +798,19 @@ int selftest() {
             if (mode == "subset")
                 check(r.state.books == 3 && r.book_msgs > 0, "subset should build exactly 3 books");
         }
+    }
+    for (const std::string mode : {"book", "decode", "touch"}) {
+        Options o;
+        o.input = raw_path;
+        o.mode = mode;
+        o.read_io = true;
+        o.runs = 1;
+        o.warmup = 0;
+        o.label = "selftest_read_" + mode;
+        const Summary s = run_options(o);
+        const PassResult& r = s.runs.at(0);
+        if (mode != "touch") check(r.frames == bench::kTotalMessages, "read_io " + mode + " frames");
+        if (mode == "book") check(r.state == expect_state, "read_io book state != mmap book state");
     }
     {
         Options o;

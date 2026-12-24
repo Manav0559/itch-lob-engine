@@ -8,7 +8,7 @@
 #     data_dir  where 12302019.NASDAQ_ITCH50.gz lives / gets fetched (default: data)
 #     out_dir   where CSVs + log are written (default: bench)
 #
-# Env knobs: RUNS (default 5), WARMUP (default 1), PREFIX_BYTES (default 2 GiB),
+# Env knobs: RUNS (default 5), WARMUP (default 1), PREFIX_BYTES (default 512 MiB),
 # SKIP_FETCH=1 (fail instead of downloading), KEEP_RAW=1 (don't delete the
 # decompressed file at the end).
 #
@@ -21,7 +21,7 @@ DATA_DIR="${1:-data}"
 OUT_DIR="${2:-bench}"
 RUNS="${RUNS:-5}"
 WARMUP="${WARMUP:-1}"
-PREFIX_BYTES="${PREFIX_BYTES:-2147483648}"
+PREFIX_BYTES="${PREFIX_BYTES:-536870912}"
 DAY=12302019
 GZ="${DATA_DIR}/${DAY}.NASDAQ_ITCH50.gz"
 RAW="${DATA_DIR}/${DAY}.NASDAQ_ITCH50"
@@ -76,7 +76,7 @@ rm -f "$CSV" "$SUMMARY" "$LAT" "$LOG"
   echo "compiler: $(c++ --version | head -1)"
   echo "compile_command: $(python3 -c 'import json;print(next(e["command"] for e in json.load(open("build/compile_commands.json")) if e["file"].endswith("bench_e2e_main.cpp")))')"
   echo "zlib: $(python3 -c 'import zlib;print(zlib.ZLIB_RUNTIME_VERSION)') (python runtime; the binary links the system zlib)"
-} > "$ENV_TXT"
+} | sed "s#${PWD}#.#g; s#${HOME}#~#g" > "$ENV_TXT"
 cat "$ENV_TXT"
 
 run() {  # run <label> <input> <mode> [extra args...]
@@ -96,17 +96,30 @@ run full_mmap_book       "$RAW" book          # headline
 run full_mmap_subset     "$RAW" subset --tickers "$TICKERS"
 run full_mmap_pipeline   "$RAW" pipeline
 run full_mmap_latency    "$RAW" latency
+# Full day, decompressed file, plain read() into a reused 8 MiB buffer.
+run full_read_touch      "$RAW" touch    --io read
+run full_read_decode     "$RAW" decode   --io read
+run full_read_book       "$RAW" book     --io read
+run full_read_pipeline   "$RAW" pipeline --io read
 # Full day, streaming gunzip (zlib inflate inside the timed region).
 run full_gz_decode       "$GZ"  decode
 run full_gz_book         "$GZ"  book
 run full_gz_pipeline     "$GZ"  pipeline
 # Hot prefix: the first PREFIX_BYTES of the same day (the opening part of the
-# session, which fits in the page cache), warmed by the warm-up pass. This is
-# the only row that isolates CPU cost from SSD reads.
+# session), small enough to stay in the page cache next to the books on an
+# 8 GB machine, warmed by the warm-up pass. resident_frac_before shows whether
+# it really stayed cached. This is the only row that isolates CPU cost from
+# SSD reads. (A 2 GiB prefix was tried first: only ~45-50% of it stayed
+# resident on the 8 GB dev machine, so it was not a hot-cache measurement.)
 run prefix_hot_touch     "$RAW" touch    --prefix-bytes "$PREFIX_BYTES"
 run prefix_hot_decode    "$RAW" decode   --prefix-bytes "$PREFIX_BYTES"
 run prefix_hot_book      "$RAW" book     --prefix-bytes "$PREFIX_BYTES"
 run prefix_hot_pipeline  "$RAW" pipeline --prefix-bytes "$PREFIX_BYTES"
+
+# Correctness reference, not a speed row: one pass with the std::map
+# OrderBook, which has no price window or tick grid, to show how many of
+# LadderBook's unknown_refs are LadderBook rejections rather than feed gaps.
+RUNS=1 WARMUP=0 run ref_mmap_book_map "$RAW" book --book map
 
 if [[ "${KEEP_RAW:-0}" != 1 ]]; then
   rm -f "$RAW"
