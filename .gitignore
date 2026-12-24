@@ -14,3 +14,6 @@ __pycache__/
 # the only file under coverage/ that's meant to be committed.
 coverage/lcov.info
 coverage/lcov.filtered.info
+
+# Local ITCH day files and fetch scratch for bench/run_e2e.sh -- never committed.
+data/
