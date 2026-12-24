@@ -148,7 +148,7 @@ repo.
       differences (see [fuzz/README.md](fuzz/README.md#differential-fuzzing-orderbook-vs-ladderbook-fuzz_differentialcpp))
 - [x] Measured line/branch coverage, not just a test count: a dedicated CI
       job builds `include/` + `src/` with `--coverage` (gcc), runs the full
-      112-test suite, and captures/filters the result with `lcov` — the
+      test suite (122 ctest entries on main), and captures/filters the result with `lcov` — the
       README badge above and every CI run's job summary report an actual
       percentage instead of asserting thoroughness in prose; see
       [coverage/README.md](coverage/README.md) for what's measured (and
